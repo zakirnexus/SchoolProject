@@ -1,0 +1,23 @@
+﻿{
+  "explain": true,
+  "size": 2,
+  "query": {
+    "bool": {
+      "filter": [
+        { "term": { "isActive": true } },
+        { "ids": { "values": ["college-566", "college-316"] } }
+      ],
+      "should": [
+        { "match_phrase": { "title": { "query": "bms", "boost": 15 } } },
+        { "match_phrase_prefix": { "title": { "query": "bms", "boost": 10 } } },
+        { "match": { "title": { "query": "bms", "fuzziness": "AUTO", "boost": 5 } } },
+        { "multi_match": {
+            "query": "bms",
+            "type": "best_fields",
+            "fields": ["searchText^2","keywords^2","courseNames^2","specializationNames^2","cityName","localityName","description"]
+        }}
+      ],
+      "minimum_should_match": 1
+    }
+  }
+}

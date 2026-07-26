@@ -11,9 +11,9 @@ using SchoolProject.Services.Education.Resolvers;
 using SchoolProject.Services.Elasticsearch;
 using SchoolProject.Services.Elasticsearch.Interfaces;
 
+using SchoolProject.Services.Search;
 using SchoolProject.Services.Search.Interfaces;
 using SchoolProject.Services.Search.Implementations;
-using SchoolProject.Services.Search;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,10 +32,10 @@ builder.Services.AddScoped<ISchoolSearchService, SchoolSearchService>();
 builder.Services.AddScoped<ICollegeSearchService, CollegeSearchService>();
 builder.Services.AddScoped<ISpecializationSearchService, SpecializationSearchService>();
 builder.Services.AddScoped<ICourseSearchService, CourseSearchService>();
-// Register concrete SearchIndexBuilder so it can be injected into ElasticBulkIndexer
 builder.Services.AddScoped<SearchIndexBuilder>();
 builder.Services.AddScoped<IElasticBulkIndexer, ElasticBulkIndexer>();
 builder.Services.AddScoped<IElasticQueryService, ElasticQueryService>();
+builder.Services.AddScoped<IElasticSearchService, ElasticSearchService>();
 builder.Services.AddScoped<ICourseAliasResolver, CourseAliasResolver>();
 builder.Services.AddScoped<ISearchIntentParser, SearchIntentParser>();
 builder.Services.AddScoped<IQueryNormalizer, QueryNormalizer>();
@@ -143,10 +143,21 @@ app.MapControllerRoute(
     defaults: new { controller = "StudyAbroad", action = "Index" });
 
 // ===== Reindex code for ElasticSearch =====
-using (var scope = app.Services.CreateScope())
-{
-    var searchController = scope.ServiceProvider.GetRequiredService<SchoolSearchController>();
-    await searchController.ReindexAll();
-}
+// Disabled: this called SchoolSearchController.ReindexAll(), which writes
+// school documents (doc IDs "school-{id}") using a different, older
+// snake_case schema (doc_type, is_active, city_id, ...) than what
+// SearchIndexBuilder/ElasticBulkIndexer now produce (entityType, isActive,
+// cityId, ...) for the same index and the same document IDs. Since it ran
+// unconditionally on every startup, it was silently overwriting correctly
+// indexed school documents with the old, incompatible shape every time the
+// app restarted. The correct way to (re)populate the index now is
+// POST /admin/search/rebuild-index, which runs SearchIndexBuilder for all
+// four entity types (schools, colleges, courses, specializations).
+//
+// using (var scope = app.Services.CreateScope())
+// {
+//     var searchController = scope.ServiceProvider.GetRequiredService<SchoolSearchController>();
+//     await searchController.ReindexAll();
+// }
 
 app.Run();

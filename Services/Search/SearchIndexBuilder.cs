@@ -29,6 +29,14 @@ namespace SchoolProject.Services.Search
 
         public async Task<List<ElasticSearchDocument>> BuildDocumentsAsync(CancellationToken cancellationToken = default)
         {
+            // This runs several heavy, multi-Include queries across the full
+            // catalog (every college with its courses + specializations,
+            // every school with its syllabuses, etc.) for a full search-index
+            // rebuild. The default ADO.NET/EF Core command timeout (30s)
+            // isn't enough for this at real data volumes, so extend it for
+            // the duration of this admin/rebuild operation.
+            _context.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
+
             var docs = new List<ElasticSearchDocument>();
 
             docs.AddRange(await BuildSchoolDocumentsAsync(cancellationToken));
@@ -167,6 +175,7 @@ namespace SchoolProject.Services.Search
                 .Include(c => c.CollegeCourses!)
                     .ThenInclude(cc => cc.SpecializationNav)
                 .Where(c => c.IsActive)
+                .AsSplitQuery()
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
 

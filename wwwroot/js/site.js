@@ -1,4 +1,4 @@
-console.log("site.js loaded");
+﻿console.log("site.js loaded");
 
 // ================= LISTING BUTTON =================
 $(document).on("click", ".btn-enquiry", function () {
@@ -152,16 +152,13 @@ $(document).ready(function () {
 $("#searchBox").autocomplete({
     source: function (request, response) {
         $.ajax({
-            url: "/api/SchoolSearch/suggest",
-            data: { q: request.term },
+            url: "/Search/AutoComplete",
+            data: { term: request.term },
             success: function (data) {
-                response($.map(data, function (item) {
-                    return {
-                        label: item.title,
-                        value: item.title,
-                        url: item.url
-                    };
-                }));
+                // /Search/AutoComplete already returns { label, value, url }
+                // for each suggestion (backed by the Elasticsearch completion
+                // suggester), so no remapping is needed here.
+                response(data);
             }
         });
     },

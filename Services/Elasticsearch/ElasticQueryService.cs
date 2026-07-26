@@ -10,12 +10,13 @@ namespace SchoolProject.Services.Elasticsearch
     {
         private const string IndexName = "be_search_v1";
 
-        // Field-boost weights for the main multi_match query. Title matches
-        // matter most, then the aggregated SearchText/keyword blobs, then
-        // location context. Uses Elasticsearch's native "field^weight" syntax.
-        private static readonly string[] SearchFields =
+        // General-purpose fields for the broad "catch everything else"
+        // clause. Deliberately does NOT include fuzziness -- fuzzy matching
+        // is scoped only to the title (see BuildRelevanceQuery), so a weak
+        // fuzzy hit buried in a course/specialization list can't outrank an
+        // exact or near-exact match on the entity's actual name.
+        private static readonly string[] BroadSearchFields =
         {
-            "title^4",
             "searchText^2",
             "keywords^2",
             "courseNames^2",
@@ -50,8 +51,10 @@ namespace SchoolProject.Services.Elasticsearch
             var from = (page - 1) * pageSize;
 
             // Always-on filters plus whatever optional facet filters were
-            // supplied on the request. Built as a list of filter actions so
-            // we can add to it conditionally before handing it to .Filter().
+            // supplied on the request. NOTE: citySlug/localitySlug/
+            // syllabusSlugs/nsewcName are natively "keyword" type under the
+            // explicit mapping (see ElasticBulkIndexer.CreateIndexAsync) --
+            // no ".keyword" suffix needed or valid anymore.
             var filters = new List<Action<QueryDescriptor<ElasticSearchDocument>>>
             {
                 f => f.Term(t => t.Field("isActive").Value(true))
@@ -64,16 +67,16 @@ namespace SchoolProject.Services.Elasticsearch
             }
 
             if (!string.IsNullOrWhiteSpace(request.CitySlug))
-                filters.Add(f => f.Term(t => t.Field("citySlug.keyword").Value(request.CitySlug)));
+                filters.Add(f => f.Term(t => t.Field("citySlug").Value(request.CitySlug)));
 
             if (!string.IsNullOrWhiteSpace(request.LocalitySlug))
-                filters.Add(f => f.Term(t => t.Field("localitySlug.keyword").Value(request.LocalitySlug)));
+                filters.Add(f => f.Term(t => t.Field("localitySlug").Value(request.LocalitySlug)));
 
             if (!string.IsNullOrWhiteSpace(request.SyllabusSlug))
-                filters.Add(f => f.Term(t => t.Field("syllabusSlugs.keyword").Value(request.SyllabusSlug)));
+                filters.Add(f => f.Term(t => t.Field("syllabusSlugs").Value(request.SyllabusSlug)));
 
             if (!string.IsNullOrWhiteSpace(request.NsewcName))
-                filters.Add(f => f.Term(t => t.Field("nsewcName.keyword").Value(request.NsewcName)));
+                filters.Add(f => f.Term(t => t.Field("nsewcName").Value(request.NsewcName)));
 
             try
             {
@@ -84,17 +87,11 @@ namespace SchoolProject.Services.Elasticsearch
                     .Query(q => q.Bool(b =>
                     {
                         b.Filter(filters.ToArray());
-
-                        b.Must(m => m.MultiMatch(mm => mm
-                            .Query(queryText)
-                            .Fields(SearchFields)
-                            .Type(TextQueryType.BestFields)
-                            .Fuzziness(new Fuzziness("AUTO"))
-                        ));
+                        BuildRelevanceShoulds(b, queryText);
                     }))
-                    .Sort(so => so
-                        .Score(sc => sc.Order(SortOrder.Desc))
-                        .Field("boostScore", fs => fs.Order(SortOrder.Desc)))
+                    .Sort(
+                        so => so.Score(sc => sc.Order(SortOrder.Desc)),
+                        so => so.Field(fs => fs.Field("boostScore").Order(SortOrder.Desc)))
                     .Aggregations(a => a
                         .Add("by_type", agg => agg
                             .Terms(t => t.Field("entityType").Size(10)))),
@@ -129,9 +126,6 @@ namespace SchoolProject.Services.Elasticsearch
                 }
                 else
                 {
-                    // entityType may have been mapped as a numeric/long field
-                    // rather than a keyword depending on how the index was
-                    // first created; degrade gracefully instead of throwing.
                     _logger.LogDebug(
                         "by_type aggregation did not return string terms buckets; facet counts unavailable for query '{Query}'.",
                         queryText);
@@ -163,64 +157,61 @@ namespace SchoolProject.Services.Elasticsearch
 
             size = size <= 0 ? 10 : Math.Min(size, 20);
 
+            const string suggesterName = "title-suggest";
+
             try
             {
                 var response = await _client.SearchAsync<ElasticSearchDocument>(s => s
                     .Index(IndexName)
-                    .Size(size)
-                    .Query(q => q.Bool(b => b
-                        .Filter(
-                            f => f.Term(t => t.Field("isActive").Value(true))
-                        )
-                        .Must(m => m.Bool(inner => inner
-                            .Should(
-                                sh => sh.MatchPhrasePrefix(mp => mp
-                                    .Field("title")
-                                    .Query(term)
-                                    .Boost(8)),
-                                sh => sh.Match(mt => mt
-                                    .Field("title")
-                                    .Query(term)
-                                    .Boost(6)),
-                                sh => sh.Match(mt => mt
-                                    .Field("keywords")
-                                    .Query(term)
-                                    .Boost(3)),
-                                sh => sh.Match(mt => mt
-                                    .Field("searchText")
-                                    .Query(term)
-                                    .Boost(1))
-                            )
-                            .MinimumShouldMatch(1)
-                        ))
-                    ))
-                    .Sort(so => so
-                        .Score(sc => sc.Order(SortOrder.Desc))
-                        .Field("boostScore", fs => fs.Order(SortOrder.Desc))),
+                    .Suggest(su => su
+                        .AddSuggester(suggesterName, sg => sg
+                            .Prefix(term)
+                            .Completion(c => c
+                                .Field("suggest")
+                                .Size(size)
+                                .SkipDuplicates()
+                                .Fuzzy(f => f.Fuzziness(new Fuzziness("AUTO")))))),
                     cancellationToken);
 
                 if (!response.IsValidResponse)
                 {
                     _logger.LogWarning(
-                        "Elasticsearch autocomplete returned an invalid response for term '{Term}'. Error: {Error}",
+                        "Elasticsearch completion suggester returned an invalid response for term '{Term}'. Error: {Error}",
                         term,
                         response.ElasticsearchServerError?.ToString());
 
                     return new List<AutoCompleteResult>();
                 }
 
-                return response.Documents
-                    .Where(d => !string.IsNullOrWhiteSpace(d.Title))
-                    .GroupBy(d => d.Title)
+                var results = new List<AutoCompleteResult>();
+                var suggestEntries = response.Suggest?.GetCompletion(suggesterName);
+
+                if (suggestEntries != null)
+                {
+                    foreach (var entry in suggestEntries)
+                    {
+                        foreach (var option in entry.Options)
+                        {
+                            var doc = option.Source;
+
+                            if (doc == null || string.IsNullOrWhiteSpace(doc.Title))
+                                continue;
+
+                            results.Add(new AutoCompleteResult
+                            {
+                                Label = $"{doc.Title} ({doc.EntityType})",
+                                Value = doc.Title ?? string.Empty,
+                                Url = doc.Url ?? string.Empty,
+                                Type = doc.EntityType.ToString()
+                            });
+                        }
+                    }
+                }
+
+                return results
+                    .GroupBy(r => r.Value)
                     .Select(g => g.First())
                     .Take(size)
-                    .Select(d => new AutoCompleteResult
-                    {
-                        Label = $"{d.Title} ({d.EntityType})",
-                        Value = d.Title ?? string.Empty,
-                        Url = d.Url ?? string.Empty,
-                        Type = d.EntityType.ToString()
-                    })
                     .ToList();
             }
             catch (Exception ex)
@@ -228,6 +219,54 @@ namespace SchoolProject.Services.Elasticsearch
                 _logger.LogError(ex, "Elasticsearch autocomplete threw for term '{Term}'.", term);
                 return new List<AutoCompleteResult>();
             }
+        }
+
+
+        /// <summary>
+        /// Builds the tiered "should" relevance clauses for the main search
+        /// query. Each tier scores independently and Elasticsearch sums the
+        /// scores of whichever tiers match, so a document that is BOTH an
+        /// exact title match AND mentions the term elsewhere scores even
+        /// higher -- but a document that only weakly matches via the broad
+        /// tier can't out-rank one with a real title match, because the
+        /// broad tier alone scores far lower than the title tiers.
+        ///
+        /// Tier 1 (boost 15): exact phrase anywhere in the title.
+        ///   "BMS College of Engineering" for query "bms" -> strong hit.
+        /// Tier 2 (boost 10): the title starts with the query text.
+        /// Tier 3 (boost 5):  fuzzy match on the title only (typo tolerance
+        ///   stays scoped to the entity's actual name, not to every field).
+        /// Tier 4 (no boost): the previous broad multi_match across
+        ///   searchText/keywords/courseNames/specializationNames/city/
+        ///   locality/description -- catches everything else, but without
+        ///   fuzziness, so it can't manufacture false-positive matches the
+        ///   way the old single fuzzy multi_match could.
+        /// </summary>
+        private static void BuildRelevanceShoulds(
+            BoolQueryDescriptor<ElasticSearchDocument> b,
+            string queryText)
+        {
+            b.Should(
+                sh => sh.MatchPhrase(mp => mp
+                    .Field("title")
+                    .Query(queryText)
+                    .Boost(15)),
+                sh => sh.MatchPhrasePrefix(mp => mp
+                    .Field("title")
+                    .Query(queryText)
+                    .Boost(10)),
+                sh => sh.Match(mt => mt
+                    .Field("title")
+                    .Query(queryText)
+                    .Fuzziness(new Fuzziness("AUTO"))
+                    .Boost(5)),
+                sh => sh.MultiMatch(mm => mm
+                    .Query(queryText)
+                    .Fields(BroadSearchFields)
+                    .Type(TextQueryType.BestFields))
+            );
+
+            b.MinimumShouldMatch(1);
         }
 
         private static SearchResultViewModel MapToViewModel(ElasticSearchDocument d)
