@@ -49,7 +49,7 @@
 
     flex-direction:column;
 
-    gap:35px;
+    gap: 20px;
 
 }
 .be-card{
@@ -81,7 +81,7 @@
 
     width:100%;
 
-    height:255px;
+    height:180px;
 
     object-fit:cover;
 
@@ -299,6 +299,96 @@ justify-content:center;
 .be-chip-container{
 
 justify-content:center;
+
+}
+}
+/* ===================================================
+   SEARCH HEADER
+   =================================================== */
+
+.be-header{
+    margin-bottom:30px;
+}
+
+.be-title{
+    font-size:44px;
+    font-weight:700;
+    color:var(--be-text);
+    margin:0;
+}
+
+.be-subtitle{
+    margin-top:8px;
+    font-size:20px;
+    color:var(--be-muted);
+}
+
+.be-subtitle strong{
+    color:var(--be-primary);
+    font-size:24px;
+}
+
+/* ===================================================
+   SEARCH STATS
+   =================================================== */
+
+.be-stats{
+
+    display:flex;
+
+    gap:20px;
+
+    flex-wrap:wrap;
+
+    margin-bottom:40px;
+
+}
+
+.be-stat-card{
+
+    background:white;
+
+    border:1px solid var(--be-border);
+
+    border-radius:18px;
+
+    padding:16px 24px;
+
+    min-width:170px;
+
+    box-shadow:0 6px 18px rgba(0,0,0,.05);
+
+    transition:.25s;
+
+}
+
+.be-stat-card:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 12px 30px rgba(0,0,0,.10);
+
+}
+
+.be-stat-number{
+
+    font-size:30px;
+
+    font-weight:700;
+
+    color:var(--be-primary);
+
+}
+
+.be-stat-label{
+
+    margin-top:6px;
+
+    color:var(--be-muted);
+
+    font-size:15px;
+
+    font-weight:600;
 
 }
 

@@ -36,6 +36,7 @@ builder.Services.AddScoped<SearchIndexBuilder>();
 builder.Services.AddScoped<IElasticBulkIndexer, ElasticBulkIndexer>();
 builder.Services.AddScoped<IElasticQueryService, ElasticQueryService>();
 builder.Services.AddScoped<IElasticSearchService, ElasticSearchService>();
+builder.Services.AddScoped<IQueryIntentParser, QueryIntentParser>();
 builder.Services.AddScoped<ICourseAliasResolver, CourseAliasResolver>();
 builder.Services.AddScoped<ISearchIntentParser, SearchIntentParser>();
 builder.Services.AddScoped<IQueryNormalizer, QueryNormalizer>();

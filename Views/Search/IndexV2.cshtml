@@ -1,4 +1,4 @@
-@model List<SchoolProject.Models.Search.SearchResultViewModel>
+@model SchoolProject.Models.Search.SearchPageViewModel
 
 @{
     ViewData["Title"] = "Search";
@@ -14,15 +14,15 @@
 
 <div class="be-page">
 
-    @await Html.PartialAsync("_SearchHeader")
+    @await Html.PartialAsync("_SearchHeader", Model)
 
-    @await Html.PartialAsync("_SearchStats")
+    @await Html.PartialAsync("_SearchStats", Model)
 
     <div class="be-results">
 
-        @foreach (var item in Model)
+        @foreach (var result in Model.Results)
         {
-            @await Html.PartialAsync("_SearchCard", item)
+            @await Html.PartialAsync("_SearchCard", result)
         }
 
     </div>

@@ -1,19 +1,13 @@
+@model SchoolProject.Models.Search.SearchPageViewModel
+
 <div class="be-header">
 
-    <div>
+    <h1 class="be-title">
+        @Model.Query
+    </h1>
 
-        <h1>
-
-            @ViewBag.Query
-
-        </h1>
-
-        <p>
-
-            @ViewBag.ResultCount Results Found
-
-        </p>
-
+    <div class="be-subtitle">
+        <strong>@Model.TotalResults</strong> Results Found
     </div>
 
 </div>

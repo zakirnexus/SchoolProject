@@ -1,39 +1,35 @@
+@model SchoolProject.Models.Search.SearchPageViewModel
+
 <div class="be-stats">
 
-    <div class="be-stat">
+    <div class="be-stat-card">
+        <div class="be-stat-number">
+            @Model.CollegeCount
+        </div>
 
-        <strong>
-
-            @ViewBag.CollegeCount
-
-        </strong>
-
-        Colleges
-
+        <div class="be-stat-label">
+            🏫 Colleges
+        </div>
     </div>
 
-    <div class="be-stat">
+    <div class="be-stat-card">
+        <div class="be-stat-number">
+            @Model.CourseCount
+        </div>
 
-        <strong>
-
-            @ViewBag.CourseCount
-
-        </strong>
-
-        Courses
-
+        <div class="be-stat-label">
+            📚 Courses
+        </div>
     </div>
 
-    <div class="be-stat">
+    <div class="be-stat-card">
+        <div class="be-stat-number">
+            @Model.SchoolCount
+        </div>
 
-        <strong>
-
-            @ViewBag.SchoolCount
-
-        </strong>
-
-        Schools
-
+        <div class="be-stat-label">
+            🎓 Schools
+        </div>
     </div>
 
 </div>
