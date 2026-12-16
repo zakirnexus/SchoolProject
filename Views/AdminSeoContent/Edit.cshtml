@@ -1,0 +1,125 @@
+@model SchoolProject.Models.SeoPageContent
+@{
+    ViewData["Title"] = Model.SeoPageContentId == 0 ? "Add SEO Content" : "Edit SEO Content";
+    Layout = "_LayoutAdmin";
+}
+<div class="mb-4">
+    <a asp-action="Index" class="text-decoration-none"><i class="bi bi-arrow-left"></i> SEO Content Manager</a>
+    <h2 class="mt-2">@ViewData["Title"]</h2>
+    <p class="text-muted">Add SEO content to an existing public page. This does not create a new page or URL.</p>
+</div>
+
+<form asp-action="Save" method="post" id="seoForm">
+    @Html.AntiForgeryToken()
+    <input asp-for="SeoPageContentId" type="hidden" />
+    <input asp-for="CreatedAt" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="card admin-card"><div class="card-header">Page details</div><div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="PageName" class="form-label">Page name (for admin reference)</label>
+                <input asp-for="PageName" class="form-control" placeholder="e.g. Swimming Coaching in Bangalore" />
+                <span asp-validation-for="PageName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PageUrl" class="form-label">Existing public page URL</label>
+                <input asp-for="PageUrl" class="form-control" placeholder="/swimming-coaching-in-bangalore" />
+                <div class="form-text">Enter the path of a page that already works on the website. Example: /swimming-coaching-in-bangalore. Do not enter the domain name.</div>
+                <span asp-validation-for="PageUrl" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="MetaTitle" class="form-label">SEO title</label>
+                <input asp-for="MetaTitle" class="form-control" maxlength="300" />
+                <div class="form-text">Recommended: around 50–60 characters.</div>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="MetaDescription" class="form-label">Meta description</label>
+                <textarea asp-for="MetaDescription" class="form-control" rows="2" maxlength="500"></textarea>
+                <div class="form-text">Write a concise, page-specific summary.</div>
+            </div>
+            <div class="col-12">
+                <label asp-for="CanonicalUrl" class="form-label">Canonical URL (optional)</label>
+                <input asp-for="CanonicalUrl" class="form-control" placeholder="https://www.bangaloreeducation.com/..." />
+            </div>
+            <div class="col-12">
+                <label asp-for="H1Heading" class="form-label">Main H1 heading</label>
+                <input asp-for="H1Heading" class="form-control" />
+            </div>
+        </div>
+    </div></div>
+
+    <div class="card admin-card"><div class="card-header">Page content</div><div class="card-body">
+        <p class="text-muted small">Use headings, paragraphs, lists, links and tables. Add genuinely useful, unique information for this page.</p>
+        <div class="mb-4">
+            <label asp-for="IntroContent" class="form-label fw-semibold">Introduction (above listings)</label>
+            <textarea asp-for="IntroContent" class="form-control rich-editor"></textarea>
+            <div class="form-text">Visitors see this first. A "Read more" link below it opens the Main SEO content.</div>
+        </div>
+        <div class="mb-4">
+            <label asp-for="MainContent" class="form-label fw-semibold">Main SEO content</label>
+            <textarea asp-for="MainContent" class="form-control rich-editor"></textarea>
+        </div>
+        <div class="mb-4">
+            <label asp-for="BottomContent" class="form-label fw-semibold">Additional content (below listings)</label>
+            <textarea asp-for="BottomContent" class="form-control rich-editor"></textarea>
+        </div>
+        <div>
+            <label asp-for="FaqContent" class="form-label fw-semibold">FAQs</label>
+            <textarea asp-for="FaqContent" class="form-control rich-editor"></textarea>
+        </div>
+    </div></div>
+
+    <div class="card admin-card"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="form-check form-switch">
+            <input asp-for="IsPublished" class="form-check-input" />
+            <label asp-for="IsPublished" class="form-check-label fw-semibold">Publish this content</label>
+            <div class="form-text">Only published content should appear on the public page.</div>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> Save Content</button>
+        </div>
+    </div></div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+    <script>
+        $(function () {
+            $('.rich-editor').summernote({
+                height: 260,
+                codeviewFilter: true,
+                codeviewIframeFilter: true,
+                placeholder: 'Write useful, original content for this page...',
+                toolbar: [
+                    ['style', ['style']],
+                    ['font', ['bold', 'italic', 'underline', 'clear']],
+                    ['para', ['ul', 'ol', 'paragraph']],
+                    ['insert', ['link', 'table']],
+                    ['view', ['codeview', 'help']]
+                ],
+                callbacks: {
+                    onPaste: function (e) {
+                        // The editor keeps pasted formatting; review imported content before publishing.
+                    }
+                }
+            });
+
+            // IMPORTANT: Summernote places its editor UI before the original
+            // textarea. In Code View, the HTML is held in Summernote's code
+            // textarea, not in the original ASP.NET-bound textarea.
+            // Use Summernote's API to retrieve the current content (including
+            // Code View edits) and copy it into the model-bound field on submit.
+            $('#seoForm').on('submit', function () {
+                $('.rich-editor').each(function () {
+                    var $field = $(this);
+                    var html = $field.summernote('code');
+                    $field.val(html);
+                });
+            });
+        });
+    </script>
+}

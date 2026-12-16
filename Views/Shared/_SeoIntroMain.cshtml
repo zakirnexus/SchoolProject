@@ -1,0 +1,111 @@
+@{
+    string introContent = ViewBag.IntroContent as string ?? "";
+    string mainContent = ViewBag.MainContent as string ?? "";
+
+    // The rich-text editor saves a blank field as <p><br></p>, so check the visible text.
+    static bool HasText(string html) => !string.IsNullOrWhiteSpace(
+        System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]*>", "")));
+
+    // Remove leftovers saved in the editor: empty hidden DIVs, "Read More" links with
+    // no DIV before them (they do nothing when clicked) and trailing blank paragraphs.
+    static string Clean(string html)
+    {
+        var options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+        string Remove(string input, string pattern) =>
+            System.Text.RegularExpressions.Regex.Replace(input, pattern, "", options);
+
+        html = Remove(html, @"<div[^>]*display:\s*none[^>]*>(\s|&nbsp;|<br\s*/?>)*</div>");
+        html = Remove(html, @"(?<!</div>\s*)<a\b[^>]*href=""#""[^>]*>\s*Read\s+(More|Less)\s*</a>");
+        return Remove(html, @"(\s|<p[^>]*>(\s|&nbsp;|<br\s*/?>|</?span[^>]*>)*</p>)+$");
+    }
+
+    // If only "Main SEO content" was filled in, use its opening (the first paragraph, plus
+    // any heading/paragraphs before the next heading) as the intro and collapse the rest.
+    static (string Head, string Tail) SplitLead(string html)
+    {
+        var o = System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+                System.Text.RegularExpressions.RegexOptions.Singleline;
+        foreach (System.Text.RegularExpressions.Match p in
+                 System.Text.RegularExpressions.Regex.Matches(html, @"<p\b[^>]*>.*?</p>", o))
+        {
+            if (!HasText(p.Value)) continue;
+            int leadEnd = p.Index + p.Length;
+            int splitAt = leadEnd;
+            var heading = System.Text.RegularExpressions.Regex.Match(html.Substring(leadEnd), @"<h[1-6]\b", o);
+            if (heading.Success && leadEnd + heading.Index <= 2500)
+                splitAt = leadEnd + heading.Index;
+            return (html.Substring(0, splitAt), html.Substring(splitAt));
+        }
+        return (string.Empty, html);
+    }
+
+    string introHtml = Clean(introContent);
+    mainContent = Clean(mainContent);
+
+    if (!HasText(introHtml) && !HasText(mainContent))
+    {
+        // Nothing saved in the admin: use the page's default text (set by the calling view).
+        introHtml = ViewBag.FallbackIntro as string ?? "";
+        mainContent = ViewBag.FallbackMain as string ?? "";
+    }
+    else if (!HasText(introHtml))
+    {
+        var split = SplitLead(mainContent);
+        if (HasText(split.Head) && HasText(split.Tail))
+        {
+            introHtml = split.Head;
+            mainContent = split.Tail;
+        }
+    }
+
+    bool hasIntro = HasText(introHtml);
+    bool hasMain = HasText(mainContent);
+    // Don't add a second link if the stored HTML already has a working Read More.
+    bool hasOwnReadMore = System.Text.RegularExpressions.Regex.IsMatch(
+        introHtml + mainContent, @">\s*Read (More|Less)\s*</a>");
+    bool collapseMain = hasIntro && hasMain && !hasOwnReadMore;
+}
+
+@if (hasIntro)
+{
+    <div class="seo-intro-content" style="margin:12px 0 18px; line-height:1.7;">
+        @Html.Raw(introHtml)
+    </div>
+}
+
+@if (collapseMain)
+{
+    <section class="seo-main-content" style="margin-bottom:18px; line-height:1.7;">
+        <div style="display:none;">
+            @Html.Raw(mainContent)
+        </div>
+        <a href="#" aria-expanded="false">Read More</a>
+    </section>
+
+    <script>
+        // Read More / Read Less. The hidden DIV is immediately before its link.
+        document.addEventListener("click", function (event) {
+            var link = event.target.closest("a");
+            if (!link || link.getAttribute("href") !== "#") return;
+
+            var label = (link.textContent || "").trim();
+            if (label !== "Read More" && label !== "Read Less") return;
+
+            var hiddenContent = link.previousElementSibling;
+            if (!hiddenContent || hiddenContent.tagName !== "DIV") return;
+
+            event.preventDefault();
+
+            var isHidden = window.getComputedStyle(hiddenContent).display === "none";
+            hiddenContent.style.display = isHidden ? "block" : "none";
+            link.textContent = isHidden ? "Read Less" : "Read More";
+            link.setAttribute("aria-expanded", isHidden ? "true" : "false");
+        });
+    </script>
+}
+else if (hasMain)
+{
+    <section class="seo-main-content" style="margin-top:24px; line-height:1.7;">
+        @Html.Raw(mainContent)
+    </section>
+}

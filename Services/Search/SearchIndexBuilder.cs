@@ -150,10 +150,8 @@ namespace SchoolProject.Services.Search
                     JoinNonEmpty(" ", syllabusNames.ToArray()));
 
                 doc.Suggest = BuildSuggest(
-                    doc.Title, doc.Slug, doc.CityName, doc.LocalityName);
-
-                doc.BoostScore = ComputeBoost(
-                    SearchEntityType.School, s.ListingRank, s.IsSponsored, isFeatured: false);
+                    doc.Title, doc.Slug, doc.CityName, doc.LocalityName,
+                    GenerateAcronym(doc.Title));
 
                 return doc;
             }).ToList();
@@ -272,10 +270,8 @@ namespace SchoolProject.Services.Search
                     JoinNonEmpty(" ", specializationNames.ToArray()));
 
                 doc.Suggest = BuildSuggest(
-                    doc.Title, doc.Slug, doc.CityName, doc.LocalityName);
-
-                doc.BoostScore = ComputeBoost(
-                    SearchEntityType.College, c.ListingRank, c.IsSponsored, c.IsFeatured);
+                    doc.Title, doc.Slug, doc.CityName, doc.LocalityName,
+                    GenerateAcronym(doc.Title));
 
                 return doc;
             }).ToList();
@@ -448,6 +444,48 @@ namespace SchoolProject.Services.Search
                 .Select(x => x!.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        // Common filler words dropped when generating an acronym, so
+        // "Delhi Public School East" doesn't produce "DPSOFE" for something
+        // like "Institute of Management" -- only meaningful words count.
+        private static readonly HashSet<string> AcronymStopWords =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                "of", "the", "and", "for", "in", "&", "-", "at", "de"
+            };
+
+        /// <summary>
+        /// Generates an initials-based acronym from an institution name (e.g.
+        /// "Delhi Public School East" -> "DPSE"), so the completion suggester
+        /// -- which only does literal PREFIX matching against whatever
+        /// strings are in the Suggest field -- can still surface a school by
+        /// its well-known brand abbreviation even when the indexed name
+        /// doesn't literally start with those letters. Typing "dps" is then
+        /// a genuine prefix of "DPSE", matching normally without needing
+        /// fuzzy tolerance (which is what let unrelated near-miss acronyms
+        /// like "DPT"/"DSV" leak into results instead).
+        ///
+        /// Returns null for names too short to produce a useful acronym
+        /// (fewer than 2 significant words), to avoid generating noise.
+        /// </summary>
+        private static string? GenerateAcronym(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return null;
+
+            var words = name
+                .Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(w => !AcronymStopWords.Contains(w))
+                .Where(w => w.Any(char.IsLetter))
+                .ToList();
+
+            if (words.Count < 2)
+                return null;
+
+            var acronym = string.Concat(words.Select(w => char.ToUpperInvariant(w[0])));
+
+            return acronym.Length >= 2 ? acronym : null;
         }
 
         private static string JoinNonEmpty(string separator, params string?[] parts)

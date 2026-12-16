@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SchoolProject.Data;
@@ -28,6 +28,12 @@ private readonly AppDbContext _context;
             .ToList();
 
         return View(courses);
+    }
+
+    // Open the separate admin screen for tb_course_pages mappings.
+    public IActionResult Pages()
+    {
+        return RedirectToAction("Index", "AdminCoursePage");
     }
 
     // =====================================================
@@ -118,6 +124,11 @@ private readonly AppDbContext _context;
         existing.DegreeTypeId = model.DegreeTypeId;
         existing.CoreSubjectId = model.CoreSubjectId;
         existing.CoreSpecializationId = model.CoreSpecializationId;
+
+        // Preserve the course classification flags used by coaching/listing routes.
+        existing.IsCoaching = model.IsCoaching;
+        existing.IsCompetitiveExam = model.IsCompetitiveExam;
+        existing.IsCertification = model.IsCertification;
 
         existing.IsActive = model.IsActive;
 

@@ -43,9 +43,6 @@ namespace SchoolProject.Services.Elasticsearch
         {
             var queryText = (request.Query ?? string.Empty).Trim();
 
-            if (string.IsNullOrWhiteSpace(queryText))
-                return new SearchQueryResult();
-
             var page = request.Page <= 0 ? 1 : request.Page;
             var pageSize = request.Size <= 0 ? 20 : Math.Min(request.Size, 100);
             var from = (page - 1) * pageSize;
@@ -78,6 +75,17 @@ namespace SchoolProject.Services.Elasticsearch
             if (!string.IsNullOrWhiteSpace(request.NsewcName))
                 filters.Add(f => f.Term(t => t.Field("nsewcName").Value(request.NsewcName)));
 
+            // With no free text AND no filters, there's nothing to search
+            // for. But with no free text and at least one filter (e.g. the
+            // intent parser recognized "colleges in bangalore" as entirely
+            // structured, leaving no leftover text), that's a valid
+            // filter-only browse -- run it as match_all + filters instead
+            // of bailing out with zero results.
+            var hasFilters = filters.Count > 1;
+
+            if (string.IsNullOrWhiteSpace(queryText) && !hasFilters)
+                return new SearchQueryResult();
+
             try
             {
                 var response = await _client.SearchAsync<ElasticSearchDocument>(s => s
@@ -87,7 +95,11 @@ namespace SchoolProject.Services.Elasticsearch
                     .Query(q => q.Bool(b =>
                     {
                         b.Filter(filters.ToArray());
-                        BuildRelevanceShoulds(b, queryText);
+
+                        if (string.IsNullOrWhiteSpace(queryText))
+                            b.Must(m => m.MatchAll());
+                        else
+                            BuildRelevanceShoulds(b, queryText);
                     }))
                     .Sort(
                         so => so.Score(sc => sc.Order(SortOrder.Desc)),
@@ -255,9 +267,21 @@ namespace SchoolProject.Services.Elasticsearch
                     .Field("title")
                     .Query(queryText)
                     .Boost(10)),
+                // Fuzziness deliberately uses the plain "standard" analyzer
+                // instead of the field's synonym_search_analyzer here. The
+                // synonym graph expands short abbreviations like "mba" into
+                // several tiny standalone tokens (e.g. "a", "of", "b") --
+                // fine for exact/phrase matching, but combined with fuzzy
+                // matching those ultra-common short tokens fuzzy-match an
+                // enormous number of unrelated documents. Keeping this tier
+                // on the plain analyzer keeps typo tolerance scoped to
+                // genuine misspellings of the literal query text; synonym
+                // equivalence is still handled correctly by the phrase
+                // tiers above and the broad multi_match tier below.
                 sh => sh.Match(mt => mt
                     .Field("title")
                     .Query(queryText)
+                    .Analyzer("standard")
                     .Fuzziness(new Fuzziness("AUTO"))
                     .Boost(5)),
                 sh => sh.MultiMatch(mm => mm

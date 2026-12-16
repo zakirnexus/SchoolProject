@@ -1,0 +1,27 @@
+@{ ViewData["Title"] = "Short Term and Part Time Courses in Bangalore"; ViewData["Description"] = "Explore short term and part time courses offered by institutes in Bangalore, with links to course information."; }
+<link rel="canonical" href="https://www.bangaloreeducation.com/courses/" />
+<link rel="stylesheet" href="~/css/directory-pages.css" asp-append-version="true" />
+<div class="directory-page">
+<nav aria-label="breadcrumb"><a href="/">Home</a> / Career Courses</nav>
+<h1>Short Term Courses in Bangalore</h1>
+<section class="directory-intro">
+<p>Bangalore offers a wide range of short term and part time courses for students and working professionals. Explore courses in design, travel and hospitality, information technology, computers, marketing and other professional fields. Use the links below to find course information and institutes in Bangalore.</p>
+<div id="more-copy" class="directory-more">
+<p>Course options include creative and technical programmes, vocational training, aviation and hospitality courses, software and emerging technology training, and professional development programmes. Course duration, eligibility, fees and admission requirements vary by institute and programme. Contact the relevant institute for the latest details.</p>
+</div>
+<a class="read-more-toggle" href="#" data-toggle-more="more-copy" aria-expanded="false">Read More</a>
+<script>
+document.addEventListener("click", function(e) {
+  const link = e.target.closest("[data-toggle-more]");
+  if (!link) return;
+  e.preventDefault();
+  const panel = document.getElementById(link.dataset.toggleMore);
+  const open = panel.classList.toggle("is-open");
+  link.textContent = open ? "Read Less" : "Read More";
+  link.setAttribute("aria-expanded", open ? "true" : "false");
+});
+</script></section>
+<h2>Explore Courses by Category</h2>
+<div class="directory-links">
+<details class="directory-group"><summary>Design</summary><ul><li><a href="/cad-cam-cae-courses-in-bangalore/">CAD/CAM/CAE</a></li><li><a href="/courses/fashion-designing/">Fashion Designing</a></li><li><a href="/game-design-development-institutes/">Game Design & Development</a></li><li><a href="/animation-multimedia-courses-in-bengaluru/">Multimedia and Animation</a></li><li><a href="/courses/film-making/">Film Making</a></li><li><a href="/photography-courses-in-bangalore/">Photography Courses</a></li><li><a href="/interior-design-courses-in-bengaluru/">Interior Design</a></li><li><a href="/web-design-courses-in-bengaluru/">Web Design</a></li></ul></details><details class="directory-group"><summary>Travel & Hospitality</summary><ul><li><a href="/colleges/aviation/">Aviation</a></li><li><a href="/colleges/aviation/pilot-training/">Pilot Training</a></li><li><a href="/air-hostess-courses-in-bangalore/">Air Hostess</a></li><li><a href="/cabin-crew-courses-in-bangalore/">Cabin Crew</a></li><li><a href="/travel-agent-air-ticketing-courses-in-bangalore/">Travel Agent, Air Ticketing Courses</a></li><li><a href="/Courses/catering/">Catering</a></li><li><a href="/colleges/culinary-arts/">Culinary Arts</a></li><li><a href="/colleges/hospitality/">Hospitality</a></li></ul></details><details class="directory-group"><summary>IT / Computers</summary><ul><li><a href="/top-cloud-computing-training-in-bangalore/">Cloud Computing</a></li><li><a href="/top-big-data-analytics-institutes/">Big Data Analytics</a></li><li><a href="/top-ai-robotics-training-bangalore/">AI / Robotics</a></li><li><a href="/best-iot-internet-of-things-training-institutes/">Internet of Things - IOT</a></li><li><a href="/embedded-systems-training-in-bangalore/">Embedded Systems</a></li><li><a href="/hardware-networking-courses-in-bangalore/">Hardware and Networking</a></li><li><a href="/ibm-main-frames-training-in-bangalore/">IBM Mainframe</a></li><li><a href="/software-training-institutes-in-bangalore/">Software Training Institutes</a></li><li><a href="/software-testing-courses-in-bangalore/">Software Testing</a></li></ul></details><details class="directory-group"><summary>Marketing / Miscellaneous</summary><ul><li><a href="/bpo-call-centre-training-in-bangalore/">BPO / Call centre training</a></li><li><a href="/event-management-training-institutes-in-bangalore/">Event Management</a></li><li><a href="/courses/logistics-supply-chain-management/">Logistics and Supply Chain Management</a></li><li><a href="/courses/acting/">Acting</a></li></ul></details></div>
+</div>

@@ -17,10 +17,64 @@
     <p class="text-muted">@Model.InstituteName</p>
     <hr />
 
-    <form asp-action="Edit" method="post">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
         <input type="hidden" asp-for="InstituteId" />
         <input type="hidden" asp-for="InstituteSlug" />
         <input type="hidden" asp-for="CreatedDate" />
+
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <!-- Logo and institute photograph -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-images me-2"></i>Institute Logo & Photograph</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="logoFile" class="form-label">Institute Logo</label>
+                        <input type="file" id="logoFile" name="logoFile" class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="form-text">Choose a new logo to replace the existing one. JPG, PNG or WEBP; maximum 5 MB.</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Logo))
+                        {
+                            <div class="mt-2">
+                                <div class="small text-muted mb-1">Current logo</div>
+                                <img id="logoPreview" src="@Model.Logo" alt="Current institute logo"
+                                     class="img-thumbnail" style="max-height:140px;max-width:200px;object-fit:contain;" />
+                            </div>
+                        }
+                        else
+                        {
+                            <img id="logoPreview" alt="Logo preview" class="img-thumbnail mt-2"
+                                 style="display:none;max-height:140px;max-width:200px;object-fit:contain;" />
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <label for="collegePhotoFile" class="form-label">College / Academy Picture</label>
+                        <input type="file" id="collegePhotoFile" name="collegePhotoFile" class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="form-text">Choose a new institute or swimming-pool picture to replace the existing one. Maximum 5 MB.</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Photos))
+                        {
+                            <div class="mt-2">
+                                <div class="small text-muted mb-1">Current picture</div>
+                                <img id="collegePhotoPreview" src="@Model.Photos" alt="Current institute picture"
+                                     class="img-thumbnail" style="max-height:180px;max-width:280px;object-fit:contain;" />
+                            </div>
+                        }
+                        else
+                        {
+                            <img id="collegePhotoPreview" alt="Picture preview" class="img-thumbnail mt-2"
+                                 style="display:none;max-height:180px;max-width:280px;object-fit:contain;" />
+                        }
+                    </div>
+                </div>
+                <div class="alert alert-info mt-3 mb-0 py-2">
+                    Leave a file field empty to keep its existing image. Uploading a new file replaces only that image.
+                </div>
+            </div>
+        </div>
 
         <div class="row">
             <!-- Left Column -->
@@ -274,4 +328,33 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        function previewSelectedImage(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            if (!input || !preview) return;
+
+            input.addEventListener("change", function () {
+                const file = this.files && this.files[0];
+                if (!file) return; // Keep showing the current saved image.
+
+                if (!file.type || !file.type.startsWith("image/")) {
+                    alert("Please select a valid image file.");
+                    this.value = "";
+                    return;
+                }
+
+                if (preview.dataset.objectUrl) {
+                    URL.revokeObjectURL(preview.dataset.objectUrl);
+                }
+                const objectUrl = URL.createObjectURL(file);
+                preview.src = objectUrl;
+                preview.dataset.objectUrl = objectUrl;
+                preview.style.display = "inline-block";
+            });
+        }
+
+        previewSelectedImage("logoFile", "logoPreview");
+        previewSelectedImage("collegePhotoFile", "collegePhotoPreview");
+    </script>
 }

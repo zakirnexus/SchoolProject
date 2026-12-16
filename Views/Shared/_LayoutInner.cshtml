@@ -4,11 +4,41 @@
 <html lang="en-US">
 <head>
     <meta charset="utf-8">
-    <title>@(ViewBag.Title ?? "Bangalore Education")</title>
-    <meta name="description" content="@(ViewBag.Description ?? "")" />
+    @{
+        var httpRequest = HttpContextAccessor.HttpContext?.Request;
+        var canonicalValue = Convert.ToString(ViewBag.Canonical);
+        string canonicalUrl = "";
+        Uri absoluteCanonical = null;
+        if (!string.IsNullOrWhiteSpace(canonicalValue) &&
+            Uri.TryCreate(canonicalValue, UriKind.Absolute, out absoluteCanonical) &&
+            (absoluteCanonical.Scheme == Uri.UriSchemeHttp || absoluteCanonical.Scheme == Uri.UriSchemeHttps))
+        {
+            canonicalUrl = absoluteCanonical.ToString();
+        }
+        else if (httpRequest != null)
+        {
+            var canonicalPath = string.IsNullOrWhiteSpace(canonicalValue)
+                ? httpRequest.Path + httpRequest.QueryString
+                : canonicalValue.StartsWith("/") ? canonicalValue : "/" + canonicalValue;
+            canonicalUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{canonicalPath}";
+        }
+    }
+    @if (IsSectionDefined("MetaTags"))
+    {
+        @await RenderSectionAsync("MetaTags", required: false)
+    }
+    else
+    {
+        <title>@(ViewBag.Title ?? "Bangalore Education")</title>
+        <meta name="description" content="@(ViewBag.Description ?? "")" />
+        @if (!string.IsNullOrWhiteSpace(canonicalUrl))
+        {
+            <link rel="canonical" href="@canonicalUrl" />
+        }
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="BangaloreEducation.com">
-    <meta name="robots" content="noindex,follow">
+    <meta name="robots" content="index,follow">
 
     <!-- Fonts & Icons -->
     <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.2.0/css/font-awesome.min.css" rel="stylesheet">
@@ -20,15 +50,6 @@
     <link rel="stylesheet" href="~/css/site.css">
     <link rel="stylesheet" href="~/css/viewer.css">
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
-
-    <!-- Canonical URL -->
-    @{
-        var request = HttpContextAccessor.HttpContext.Request;
-        var canonicalUrl = ViewBag.Canonical != null
-            ? $"{request.Scheme}://{request.Host}{ViewBag.Canonical}"
-            : $"{request.Scheme}://{request.Host}{request.Path}";
-    }
-    <link rel="canonical" href="@canonicalUrl">
 
     @if (ViewBag.CurrentPage != null && ViewBag.TotalPages != null)
     {
@@ -64,7 +85,6 @@
         }
         .filter-label:first-child { margin-top: 0; }
 
-        /* CRITICAL FIX: Force selects to stay within column */
         .filter-panel select,
         .filter-panel-col select {
             width: 100% !important;
@@ -76,29 +96,16 @@
             box-sizing: border-box;
         }
         .filter-panel option,
-        .filter-panel-col option {
-            font-size: 12px;
-        }
-        .filter-group { 
-            margin-bottom: 8px; 
-            width: 100%;
-        }
-
-        /* Shrink right sidebar on list pages to give filter panel room */
+        .filter-panel-col option { font-size: 12px; }
+        .filter-group { margin-bottom: 8px; width: 100%; }
         .has-filter-panel #page-sidebar { font-size: 13px; }
 
-        /* Mobile: stack filter panel above content */
         @@media (max-width: 767px) {
             .filter-panel-col { margin-bottom: 16px; }
         }
 
-        /* Ensure filter column doesn't overflow */
-        .filter-panel-col {
-            overflow: visible;
-        }
-        .filter-panel-col .panel-body {
-            padding: 10px;
-        }
+        .filter-panel-col { overflow: visible; }
+        .filter-panel-col .panel-body { padding: 10px; }
     </style>
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -367,7 +374,6 @@
 
 </div> <!-- /.wrapper -->
 
-@RenderSection("MetaTags", required: false)
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

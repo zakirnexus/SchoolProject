@@ -52,6 +52,34 @@ namespace SchoolProject.Controllers
             _cache = cache;
         }
 
+        // Loads the admin "SEO Content Manager" row whose Page URL matches and puts its fields
+        // into ViewBag. Tolerates case, surrounding spaces and a trailing slash in the stored URL.
+        private async Task<bool> ApplySeoContentAsync(string pageUrl)
+        {
+            var url = pageUrl.Trim().TrimEnd('/').ToLower();
+            if (url.Length == 0) url = "/";
+            var seo = await _context.SeoPageContents
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.IsPublished && x.PageUrl != null &&
+                    (x.PageUrl.Trim().ToLower() == url ||
+                     x.PageUrl.Trim().ToLower() == url + "/"));
+
+            if (seo == null) return false;
+
+            if (!string.IsNullOrWhiteSpace(seo.MetaTitle)) ViewBag.Title = seo.MetaTitle;
+            if (!string.IsNullOrWhiteSpace(seo.MetaDescription)) ViewBag.Description = seo.MetaDescription;
+            if (!string.IsNullOrWhiteSpace(seo.H1Heading)) ViewBag.H1Heading = seo.H1Heading;
+            if (!string.IsNullOrWhiteSpace(seo.CanonicalUrl)) ViewBag.Canonical = seo.CanonicalUrl;
+
+            // Rich-text fields are sanitized by the SEO Content Manager on save.
+            ViewBag.IntroContent = seo.IntroContent;
+            ViewBag.MainContent = seo.MainContent;
+            // Keep any existing bottom content unless the admin row has its own.
+            if (!string.IsNullOrWhiteSpace(seo.BottomContent)) ViewBag.BottomContent = seo.BottomContent;
+            ViewBag.FaqContent = seo.FaqContent;
+            return true;
+        }
+
         private static int? ParseFeeMin(string? feesStructure)
         {
             if (string.IsNullOrWhiteSpace(feesStructure)) return null;
@@ -65,7 +93,7 @@ namespace SchoolProject.Controllers
         [HttpGet]
         [Route("{board}-schools-in-{city}")]
         [Route("{board}-schools-in-area/{nsewcSlug}-{city}")]
-        public IActionResult List(
+        public async Task<IActionResult> List(
             string board,
             string city,
             string? nsewcSlug = null,
@@ -300,12 +328,16 @@ namespace SchoolProject.Controllers
                 syllabus.SyllabusName ?? board,
                 cityObj.CitySlug ?? city);
 
+            // Admin SEO content for this URL (page 1 only). It replaces the older Top block.
+            if (page <= 1 && await ApplySeoContentAsync(Request.Path.Value ?? ""))
+                ViewBag.TopContent = null;
+
             return View("Index", schoolList);
         }
 
         [HttpGet]
         [Route("schools")]
-        public IActionResult AllSchools(int page = 1)
+        public async Task<IActionResult> AllSchools(int page = 1)
         {
             int pageSize = 20;
 
@@ -351,12 +383,15 @@ namespace SchoolProject.Controllers
 
             ViewBag.Sidebar = sidebar;
 
+            // Admin SEO content for /schools (page 1 only, so paged URLs don't repeat it).
+            if (page <= 1) await ApplySeoContentAsync("/schools");
+
             return View("Index", schools);
         }
 
         [HttpGet]
         [Route("schools-in-{city}")]
-        public IActionResult SchoolsByCity(
+        public async Task<IActionResult> SchoolsByCity(
             string city,
             int page = 1,
             string? locality = null,
@@ -558,6 +593,10 @@ namespace SchoolProject.Controllers
             });
 
             ViewBag.Sidebar = sidebar;
+
+            // Admin SEO content for this URL (page 1 only).
+            if (page <= 1 && await ApplySeoContentAsync(Request.Path.Value ?? ""))
+                ViewBag.TopContent = null;
 
             return View("Index", schoolList);
         }

@@ -1,0 +1,108 @@
+@model SchoolProject.Models.Courses.CoursePageAdminViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var formAction = ViewBag.FormAction as string ?? "Create";
+    var pageTitle = ViewBag.PageTitle as string ?? "Course Page";
+    var courses = ViewBag.Courses as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var specializations = ViewBag.Specializations as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<div class="container py-3" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">@pageTitle</h2>
+            <p class="text-muted mb-0">Create or update the course-to-page mapping.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Course Pages</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form asp-action="@formAction" method="post">
+                @Html.AntiForgeryToken()
+                <input asp-for="PageId" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CourseId" class="form-label">Course <span class="text-danger">*</span></label>
+                    <select asp-for="CourseId" asp-items="courses" class="form-select" id="CourseId">
+                        <option value="0">-- Select Course --</option>
+                    </select>
+                    <span asp-validation-for="CourseId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SpecializationId" class="form-label">Specialization (optional)</label>
+                    <select asp-for="SpecializationId" asp-items="specializations" class="form-select" id="SpecializationId">
+                        <option value="">-- No specialization --</option>
+                    </select>
+                    <span asp-validation-for="SpecializationId" class="text-danger"></span>
+                    <div class="form-text">The list refreshes when you select a different course.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PageSlug" class="form-label">Page Slug <span class="text-danger">*</span></label>
+                    <input asp-for="PageSlug" class="form-control" placeholder="e.g. tennis, badminton, sports" autocomplete="off" />
+                    <span asp-validation-for="PageSlug" class="text-danger"></span>
+                    <div class="form-text">Use lowercase words separated by hyphens. Leave blank to use the course slug.</div>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsCoaching" class="form-check-input" />
+                    <label asp-for="IsCoaching" class="form-check-label">Treat this course as a coaching listing</label>
+                    <div class="form-text">Keep this enabled for URLs such as /tennis-coaching-in-bangalore and /badminton-coaching-in-bangalore.</div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Page active</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Course Page</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const courseSelect = document.getElementById('CourseId');
+            const specializationSelect = document.getElementById('SpecializationId');
+            const endpoint = '@Url.Action("GetSpecializations", "AdminCoursePage")';
+
+            if (!courseSelect || !specializationSelect) return;
+
+            courseSelect.addEventListener('change', async () => {
+                const courseId = courseSelect.value;
+                specializationSelect.innerHTML = '<option value="">-- No specialization --</option>';
+
+                if (!courseId || courseId === '0') return;
+
+                try {
+                    const response = await fetch(`${endpoint}?courseId=${encodeURIComponent(courseId)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+
+                    if (!response.ok) throw new Error('Could not load specializations.');
+
+                    const items = await response.json();
+                    for (const item of items) {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = item.name;
+                        specializationSelect.appendChild(option);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            });
+        })();
+    </script>
+}

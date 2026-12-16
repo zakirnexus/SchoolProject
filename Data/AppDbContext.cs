@@ -35,13 +35,19 @@ namespace SchoolProject.Data
 		public DbSet<DegreeType> DegreeTypes { get; set; }
 		public DbSet<Subject> Subjects { get; set; }
         public DbSet<College> Colleges { get; set; }
+        public DbSet<RankingAgency> RankingAgencies { get; set; }
+        public DbSet<RankingCategory> RankingCategories { get; set; }
+        public DbSet<InstituteRanking> InstituteRankings { get; set; }
         public DbSet<CollegeCourse> CollegeCourses { get; set; }
         public DbSet<CollegeEnquiry> CollegeEnquiries { get; set; }
         public DbSet<SeoContentCollege> SeoContentColleges { get; set; }
         public DbSet<Specialization> Specializations { get; set; }
         public DbSet<CoursePage> CoursePages { get; set; }
         public DbSet<CourseAlias> CourseAliases { get; set; }
+        public DbSet<CourseListingGroup> CourseListingGroups { get; set; }
+        public DbSet<CourseListingGroupCourse> CourseListingGroupCourses { get; set; }
         public DbSet<AdminUser> AdminUsers { get; set; }
+        public DbSet<SeoPageContent> SeoPageContents { get; set; }
 
         // STUDY ABROAD (International)
         public DbSet<Country> IntlCountries { get; set; }           // maps to tb_country
@@ -190,6 +196,19 @@ namespace SchoolProject.Data
 						s.SpecializationName
 					})
 					.IsUnique();
+
+            modelBuilder.Entity<SeoPageContent>(entity =>
+            {
+                entity.ToTable("seo_page_contents");
+                entity.HasKey(x => x.SeoPageContentId);
+                entity.HasIndex(x => x.PageUrl).IsUnique();
+                entity.Property(x => x.PageUrl).HasMaxLength(500).IsRequired();
+                entity.Property(x => x.PageName).HasMaxLength(200).IsRequired();
+                entity.Property(x => x.MetaTitle).HasMaxLength(300);
+                entity.Property(x => x.MetaDescription).HasMaxLength(500);
+                entity.Property(x => x.CanonicalUrl).HasMaxLength(500);
+                entity.Property(x => x.H1Heading).HasMaxLength(250);
+            });
 
             modelBuilder.Entity<AdminUser>().ToTable("tb_admin_users");
 

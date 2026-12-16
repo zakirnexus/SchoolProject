@@ -98,6 +98,44 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// ===== 301 PERMANENT REDIRECTS: OLD COACHING URLS =====
+app.Use(async (context, next) =>
+{
+    var oldPath = context.Request.Path.Value?
+        .TrimEnd('/')
+        .ToLowerInvariant();
+
+    var newPath = oldPath switch
+    {
+        "/coaching/sports" =>
+            "/sports-coaching-in-bangalore",
+
+        "/coaching/sports/micro-light-flying" =>
+            "/aerosports-coaching-in-bangalore",
+
+        "/coaching/swimming" =>
+            "/swimming-coaching-in-bangalore",
+
+        "/coaching/tennis" =>
+            "/tennis-coaching-in-bangalore",
+
+        _ => null
+    };
+
+    if (newPath != null)
+    {
+        // Preserve any query string from the old URL.
+        context.Response.Redirect(
+            newPath + context.Request.QueryString,
+            permanent: true);
+
+        return;
+    }
+
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseRouting();
 
@@ -105,6 +143,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ===== SEO ROUTES =====
+app.MapControllerRoute(
+    name: "tuition-list",
+    pattern: "{course}-tutions-in-{city}",
+    defaults: new { controller = "College", action = "TuitionList" });
+
 app.MapControllerRoute(
     name: "coaching-list",
     pattern: "{course}-coaching-in-{city}",

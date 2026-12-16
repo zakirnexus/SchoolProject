@@ -1,0 +1,344 @@
+@model SchoolProject.Models.Colleges.CollegeDirectoryViewModel
+@using System
+@{
+    ViewData["Title"] = ViewBag.Title ?? "Colleges in Bangalore";
+    var totalPages = Model.TotalPages;
+
+    // Admin "SEO Content Manager" text for /colleges (falls back to the default text below).
+    static bool HasText(string html) => !string.IsNullOrWhiteSpace(
+        System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]*>", "")));
+    string seoIntro = ViewBag.IntroContent as string ?? "";
+    string seoMain = ViewBag.MainContent as string ?? "";
+    bool hasSeoIntro = HasText(seoIntro);
+    bool hasSeoMain = HasText(seoMain);
+    bool useAdminSeo = hasSeoIntro || hasSeoMain;
+}
+
+<link rel="stylesheet" href="~/css/college-directory.css" asp-append-version="true" />
+<style>
+    .cd-seo-more h2, .cd-seo-more h3 { color: inherit; font-size: 1.2em; margin: 1.1em 0 .4em; }
+    .cd-seo-more ul { padding-left: 1.25rem; }
+    .cd-seo-more a { color: inherit; text-decoration: underline; }
+</style>
+
+<section class="college-directory">
+    <div class="cd-hero">
+        <div class="cd-container">
+            <nav class="cd-breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a><span>/</span><span>Colleges in Bangalore</span>
+            </nav>
+            <h1>@(ViewBag.H1Heading ?? "Colleges in Bangalore")</h1>
+            <div class="cd-seo-intro">
+                @if (useAdminSeo)
+                {
+                    if (hasSeoIntro)
+                    {
+                        <text>@Html.Raw(seoIntro)</text>
+                    }
+                    if (hasSeoMain)
+                    {
+                        <div id="cdSeoMore" class="cd-seo-more" hidden>
+                            @Html.Raw(seoMain)
+                        </div>
+                        <button type="button" class="cd-read-more" id="cdSeoToggle"
+                                aria-expanded="false" aria-controls="cdSeoMore">See more</button>
+                    }
+                }
+            </div>
+
+            <form method="get" action="/colleges/" class="cd-search">
+                <label class="visually-hidden" for="college-search">Search colleges or courses</label>
+                <input id="college-search" type="search" name="q"
+                       value="@Model.SearchTerm"
+                       placeholder="Search college name, course or keyword..." />
+                <select name="localityId" aria-label="Select locality">
+                    <option value="">All Localities</option>
+                    @foreach (var locality in Model.Localities)
+                    {
+                        <option value="@locality.LocalityId"
+                                selected="@(Model.SelectedLocalityId == locality.LocalityId)">
+                            @locality.LocalityName
+                        </option>
+                    }
+                </select>
+                <button type="submit">Search Colleges</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="cd-container cd-main">
+        <div class="cd-results-heading">
+            <div>
+                <h2>Explore Colleges</h2>
+                <p>@Model.TotalColleges colleges found in Bangalore</p>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.SelectedLocalityId.HasValue)
+            {
+                <a class="cd-clear" href="/colleges/">Clear filters</a>
+            }
+        </div>
+
+        @if (Model.Colleges.Count > 0)
+        {
+            <div class="cd-college-grid">
+                @foreach (var college in Model.Colleges)
+                {
+                    <article class="cd-college-card">
+                        <div class="cd-card-top">
+                            @if (!string.IsNullOrWhiteSpace(college.Logo))
+                            {
+                                <img class="cd-logo" src="@college.Logo" alt="@college.InstituteName" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="cd-logo cd-logo-placeholder" aria-hidden="true">College</div>
+                            }
+                            <div class="cd-college-title">
+                                <h3>
+                                    <a href="/college/@college.InstituteSlug">@college.InstituteName</a>
+                                </h3>
+                                <p>
+                                    @if (college.Locality != null)
+                                    {
+                                        @college.Locality.LocalityName
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(college.Address))
+                                    {
+                                        @: · @college.Address
+                                    }
+                                </p>
+                            </div>
+                            @if (college.IsSponsored)
+                            {
+                                <span class="cd-sponsored">Featured</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(college.Accreditation) ||
+                             !string.IsNullOrWhiteSpace(college.NaacGrade))
+                        {
+                            <div class="cd-meta">
+                                @if (!string.IsNullOrWhiteSpace(college.Accreditation))
+                                {
+                                    <span>@college.Accreditation</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(college.NaacGrade))
+                                {
+                                    <span>NAAC: @college.NaacGrade</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="cd-card-actions">
+                            <a href="/college/@college.InstituteSlug">View College Details <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="cd-pagination" aria-label="College pages">
+                    @if (Model.CurrentPage > 1)
+                    {
+                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage - 1 })">Previous</a>
+                    }
+                    <span>Page @Model.CurrentPage of @totalPages</span>
+                    @if (Model.CurrentPage < totalPages)
+                    {
+                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage + 1 })">Next</a>
+                    }
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="cd-empty">
+                <h3>No colleges found</h3>
+                <p>Try another college name, course or locality.</p>
+                <a href="/colleges/">View all Bangalore colleges</a>
+            </div>
+        }
+
+        <section class="cd-browse-section">
+            <h2>Browse Colleges by Course Category</h2>
+            <p>Explore colleges and courses by subject area in Bangalore.</p>
+
+            <div class="cd-category-grid">
+                <details class="cd-category-card">
+                    <summary><span>PUC / Std XII</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/puc-colleges-in-bangalore/">PUC Colleges</a></li>
+                        <li><a href="/top-puc-colleges-commerce/">PUC Commerce</a></li>
+                        <li><a href="/top-puc-colleges-science/">PUC Science</a></li>
+                        <li><a href="/top-puc-colleges-arts/">PUC Arts</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Arts</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/arts-science-commerce/">Arts, Science &amp; Commerce</a></li>
+                        <li><a href="/colleges/arts/">Arts Colleges</a></li>
+                        <li><a href="/colleges/arts/ba/">BA Colleges</a></li>
+                        <li><a href="/colleges/arts/ma/">MA Colleges</a></li>
+                        <li><a href="/colleges/fine-arts/">Fine Arts</a></li>
+                        <li><a href="/colleges/visual-arts/">Visual Arts</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Aviation</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/aviation/">Aviation</a></li>
+                        <li><a href="/colleges/aviation/pilot-training/">Pilot Training</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Commerce</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/commerce/">Commerce Colleges</a></li>
+                        <li><a href="/colleges/commerce/bcom/">BCom Colleges</a></li>
+                        <li><a href="/colleges/commerce/mcom/">MCom Colleges</a></li>
+                        <li><a href="/colleges/cfa-cpa-ca-cs-cima-courses/">CA, CFA, CPA, CS, CIMA Institutes</a></li>
+                        <li><a href="/colleges/ca/">CA Colleges</a></li>
+                        <li><a href="/courses/icwai-institutes/">ICWAI Coaching Institutes</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Animation and Design</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/design/">Design</a></li>
+                        <li><a href="/colleges/animation/">Animation</a></li>
+                        <li><a href="/colleges/animation/bsc/">BSc Animation</a></li>
+                        <li><a href="/colleges/design/product/">Product Design</a></li>
+                        <li><a href="/colleges/design/automotive-transportation/">Automobile Design</a></li>
+                        <li><a href="/colleges/fashion-design/">Fashion Design</a></li>
+                        <li><a href="/colleges/interior-design/">Interior Design</a></li>
+                        <li><a href="/colleges/jewellery-design-courses/">Jewellery and Accessories Design</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Education</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/education/">Education</a></li>
+                        <li><a href="/colleges/education/b.ed/">B.Ed Colleges</a></li>
+                        <li><a href="/colleges/education/m.ed/">M.Ed Colleges</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Media, Journalism &amp; Mass Communication</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/media-mass-communication-colleges-bangalore/">Media and Mass Communications</a></li>
+                        <li><a href="/media-mass-communication-colleges-bangalore/journalism/">Journalism</a></li>
+                        <li><a href="/media-mass-communication-colleges-bangalore/film-tv/">Film &amp; TV Courses</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Social Work</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/social-work/">Social Work Colleges</a></li>
+                        <li><a href="/colleges/social-work/bsw/">BSW Colleges</a></li>
+                        <li><a href="/colleges/social-work/msw/">MSW Colleges</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Science</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/science/">Science Colleges</a></li>
+                        <li><a href="/colleges/science/bsc/">BSc Colleges</a></li>
+                        <li><a href="/colleges/science/msc/">MSc Colleges</a></li>
+                        <li><a href="/colleges/agricultural-science/">Agricultural Sciences</a></li>
+                        <li><a href="/colleges/veterinary-sciences/">Veterinary Sciences</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Engineering &amp; Architecture</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/polytechnic-diploma-colleges-in-bangalore/">Polytechnic and Diploma Courses</a></li>
+                        <li><a href="/engineering/">Engineering</a></li>
+                        <li><a href="/colleges/engineering/">BE / BTech Colleges</a></li>
+                        <li><a href="/colleges/engineering/mtech/">ME / MTech Colleges</a></li>
+                        <li><a href="/list-of-architecture-colleges-karnataka/">Architecture</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>IT, Computers &amp; Software</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/bca-mca-colleges-in-bangalore/">BCA and MCA Colleges</a></li>
+                        <li><a href="/colleges/computer-applications/bca/">BCA Colleges</a></li>
+                        <li><a href="/colleges/computer-applications/MCA/">MCA Colleges</a></li>
+                        <li><a href="/colleges/it-information-technology/bsc/">BSc IT Colleges</a></li>
+                        <li><a href="/colleges/information-technology/">Information Technology</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Medical, Dental &amp; Health Sciences</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/medical/">Medical Colleges</a></li>
+                        <li><a href="/medical/pg-courses/ms/">MS Courses</a></li>
+                        <li><a href="/medical/PG-Courses/MD/">MD Courses</a></li>
+                        <li><a href="/dental/">Dental Colleges</a></li>
+                        <li><a href="/pharmacy-colleges-in-bangalore/">Pharmacy Colleges</a></li>
+                        <li><a href="/nursing-colleges-in-bangalore/">Nursing Colleges</a></li>
+                        <li><a href="/physiotherapy-colleges/">Physiotherapy Colleges</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Natural Sciences</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/ayurveda/">Ayurveda</a></li>
+                        <li><a href="/homeopathy-colleges-karnataka/">Homeopathy</a></li>
+                        <li><a href="/unani-colleges-karnataka/">Unani</a></li>
+                        <li><a href="/naturopathy-colleges-karnataka/">Naturopathy</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Management</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/colleges/management/">Management Colleges</a></li>
+                        <li><a href="/list-top-bba-colleges-bangalore/">BBA Colleges</a></li>
+                        <li><a href="/list-top-mba-colleges-bangalore/">MBA Colleges</a></li>
+                        <li><a href="/colleges/hotel-management/">Hotel Management</a></li>
+                        <li><a href="/colleges/hospital-administration/">Hospital Management / Administration</a></li>
+                        <li><a href="/colleges/management/bba/aviation-management/">Aviation Management Colleges</a></li>
+                    </ul></div>
+                </details>
+
+                <details class="cd-category-card">
+                    <summary><span>Law</span><span class="cd-category-toggle" aria-hidden="true"></span></summary>
+                    <div class="cd-category-links"><ul>
+                        <li><a href="/law-colleges/">Law Colleges</a></li>
+                    </ul></div>
+                </details>
+            </div>
+        </section>
+
+    </div>
+</section>
+
+<script>
+    (function () {
+        var toggle = document.getElementById("cdSeoToggle");
+        var more = document.getElementById("cdSeoMore");
+        if (!toggle || !more) return;
+
+        toggle.addEventListener("click", function () {
+            var expanded = toggle.getAttribute("aria-expanded") === "true";
+            more.hidden = expanded;
+            toggle.setAttribute("aria-expanded", String(!expanded));
+            toggle.textContent = expanded ? "See more" : "See less";
+        });
+    })();
+</script>

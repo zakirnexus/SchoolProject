@@ -1,0 +1,74 @@
+/* Bangalore Colleges Directory */
+.college-directory { color:#202938; }
+.cd-container { width:min(1180px, calc(100% - 32px)); margin:0 auto; }
+.cd-hero { padding:42px 0 38px; background:#f2f6fb; border-bottom:1px solid #e3eaf2; }
+.cd-breadcrumb { display:flex; gap:9px; margin-bottom:18px; color:#64748b; font-size:13px; }
+.cd-breadcrumb a { color:#2563a6; text-decoration:none; }
+.cd-hero h1 { margin:0 0 10px; font-size:clamp(28px,4vw,40px); line-height:1.2; color:#142b45; }
+.cd-seo-intro { max-width:1000px; margin:0 0 22px; color:#526477; font-size:15px; line-height:1.75; }
+.cd-seo-intro p { margin:0 0 9px; }
+.cd-seo-more p { margin-top:9px; }
+.cd-read-more { padding:0; border:0; background:transparent; color:#1769aa; font:inherit; font-weight:700; cursor:pointer; text-decoration:underline; }
+.cd-read-more:hover { color:#10588f; }
+.cd-search { display:grid; grid-template-columns:minmax(220px,1fr) 220px auto; gap:10px; padding:12px; background:#fff; border:1px solid #dce5ef; border-radius:10px; box-shadow:0 5px 18px rgba(25,55,85,.06); }
+.cd-search input,.cd-search select { min-width:0; width:100%; height:46px; padding:0 13px; border:1px solid #d5dee8; border-radius:6px; background:#fff; color:#263445; font:inherit; }
+.cd-search button { height:46px; padding:0 22px; border:0; border-radius:6px; background:#1769aa; color:#fff; font-weight:600; cursor:pointer; }
+.cd-search button:hover { background:#10588f; }
+.cd-main { padding-top:32px; padding-bottom:54px; }
+.cd-results-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.cd-results-heading h2,.cd-browse-section h2,.cd-seo-content h2 { margin:0 0 6px; color:#183653; font-size:24px; }
+.cd-results-heading p,.cd-browse-section>p { margin:0; color:#68788a; }
+.cd-clear { color:#1769aa; text-decoration:none; font-weight:600; }
+.cd-college-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.cd-college-card { min-width:0; padding:19px; border:1px solid #e0e7ef; border-radius:9px; background:#fff; box-shadow:0 3px 12px rgba(25,55,85,.04); }
+.cd-card-top { display:flex; align-items:flex-start; gap:14px; }
+.cd-logo { width:68px; height:68px; flex:0 0 68px; object-fit:contain; border:1px solid #e7edf3; border-radius:7px; background:#fff; padding:5px; }
+.cd-logo-placeholder { display:flex; align-items:center; justify-content:center; color:#718096; font-size:12px; }
+.cd-college-title { min-width:0; flex:1; }
+.cd-college-title h3 { margin:2px 0 7px; font-size:17px; line-height:1.35; }
+.cd-college-title h3 a { color:#175b91; text-decoration:none; }
+.cd-college-title h3 a:hover { text-decoration:underline; }
+.cd-college-title p { margin:0; color:#68788a; font-size:13px; line-height:1.5; }
+.cd-sponsored { padding:4px 8px; border-radius:4px; background:#fff4d8; color:#8a5a00; font-size:11px; white-space:nowrap; }
+.cd-meta { display:flex; flex-wrap:wrap; gap:8px; margin:15px 0 0; }
+.cd-meta span { padding:4px 8px; border-radius:4px; background:#f1f5f9; color:#526477; font-size:12px; }
+.cd-card-actions { margin-top:16px; padding-top:12px; border-top:1px solid #edf1f5; }
+.cd-card-actions a,.cd-category-link { color:#1769aa; text-decoration:none; font-size:14px; font-weight:600; }
+.cd-pagination { display:flex; align-items:center; justify-content:center; gap:20px; margin:28px 0; color:#526477; }
+.cd-pagination a { padding:8px 13px; border:1px solid #d7e1eb; border-radius:5px; color:#1769aa; text-decoration:none; }
+.cd-empty { padding:38px 20px; text-align:center; border:1px dashed #cbd7e3; border-radius:9px; background:#f8fafc; }
+.cd-empty h3 { margin:0 0 8px; color:#183653; }
+.cd-empty p { color:#68788a; }
+.cd-empty a { color:#1769aa; font-weight:600; text-decoration:none; }
+.cd-browse-section { margin-top:48px; }
+.cd-browse-section>p { margin-bottom:18px; }
+.cd-category-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.cd-category-card { min-width:0; padding:0; border:1px solid #e0e7ef; border-radius:8px; background:#fff; overflow:hidden; }
+.cd-category-card summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 17px; color:#244663; font-size:16px; font-weight:700; cursor:pointer; list-style:none; }
+.cd-category-card summary::-webkit-details-marker { display:none; }
+.cd-category-card summary::marker { content:""; }
+.cd-category-toggle { position:relative; flex:0 0 22px; width:22px; height:22px; border:1px solid #1769aa; border-radius:50%; }
+.cd-category-toggle::before,.cd-category-toggle::after { content:""; position:absolute; top:9px; left:5px; width:10px; height:2px; background:#1769aa; }
+.cd-category-toggle::after { transform:rotate(90deg); transition:transform .15s ease; }
+.cd-category-card[open] .cd-category-toggle::after { transform:rotate(0); }
+.cd-category-links { padding:0 17px 15px; border-top:1px solid #edf1f5; }
+.cd-category-card ul { margin:12px 0 0; padding-left:18px; }
+.cd-category-card li { margin:8px 0; color:#68788a; font-size:14px; }
+.cd-category-card li a { color:#1769aa; text-decoration:none; }
+.cd-category-card li a:hover { text-decoration:underline; }
+.cd-category-links p { margin:12px 0 0; color:#68788a; font-size:13px; }
+@media (max-width:760px) {
+ .cd-search { grid-template-columns:1fr; }
+ .cd-search button { width:100%; }
+ .cd-college-grid { grid-template-columns:1fr; }
+ .cd-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .cd-results-heading { align-items:flex-start; }
+}
+@media (max-width:480px) {
+ .cd-container { width:min(100% - 24px,1180px); }
+ .cd-hero { padding:28px 0; }
+ .cd-category-grid { grid-template-columns:1fr; }
+ .cd-card-top { gap:10px; }
+ .cd-logo { width:54px; height:54px; flex-basis:54px; }
+ .cd-sponsored { display:none; }
+}

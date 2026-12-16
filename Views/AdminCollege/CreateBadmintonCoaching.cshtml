@@ -1,0 +1,187 @@
+@model SchoolProject.Models.Colleges.College
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Add Badminton Coaching Institute";
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a asp-controller="AdminCollege" asp-action="BadmintonCoaching">Badminton Coaching Institutes</a>
+            </li>
+            <li class="breadcrumb-item active">Add Academy</li>
+        </ol>
+    </nav>
+
+    <div class="mb-4">
+        <h2><i class="bi bi-trophy me-2"></i>Add Badminton Coaching Institute</h2>
+        <p class="text-muted mb-0">
+            The academy will automatically be mapped to
+            <strong>@(ViewBag.BadmintonCourseName ?? "Badminton")</strong>.
+        </p>
+    </div>
+
+    <form asp-controller="AdminCollege" asp-action="CreateBadmintonCoaching" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Academy Details</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="InstituteName" class="form-label">Academy / Institute Name <span class="text-danger">*</span></label>
+                        <input asp-for="InstituteName" class="form-control" required />
+                        <span asp-validation-for="InstituteName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="CityId" class="form-label">City <span class="text-danger">*</span></label>
+                        <select asp-for="CityId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.Cities, "CityId", "CityName"))" required>
+                            <option value="">-- Select City --</option>
+                        </select>
+                        <span asp-validation-for="CityId" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="LocalityId" class="form-label">Locality</label>
+                        <select asp-for="LocalityId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.Localities, "LocalityId", "LocalityName"))">
+                            <option value="">-- Select Locality --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Address" class="form-label">Full Address</label>
+                        <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="StateId" class="form-label">State</label>
+                        <select asp-for="StateId" class="form-select"
+                                asp-items="@(new SelectList(ViewBag.States, "StateId", "StateName"))">
+                            <option value="">-- Select State --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Pincode" class="form-label">PIN Code</label>
+                        <input asp-for="Pincode" class="form-control" maxlength="10" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Contact Details</strong></div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Mobile" class="form-label">Mobile</label>
+                        <input asp-for="Mobile" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Telephone" class="form-label">Telephone</label>
+                        <input asp-for="Telephone" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Email" class="form-label">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Website" class="form-label">Website</label>
+                        <input asp-for="Website" class="form-control" placeholder="https://" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Estd" class="form-label">Established Year</label>
+                        <input asp-for="Estd" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Academy Images</strong></div>
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="logoFile" class="form-label">Academy Logo</label>
+                        <input type="file" id="logoFile" name="logoFile" class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="form-text">Upload the academy logo (JPG, PNG or WEBP; maximum 5 MB).</div>
+                        <img id="logoPreview" alt="Logo preview" class="img-thumbnail mt-2"
+                             style="display:none;max-height:130px;max-width:180px;object-fit:contain;" />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="collegePhotoFile" class="form-label">Academy / Badminton Court Picture</label>
+                        <input type="file" id="collegePhotoFile" name="collegePhotoFile" class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="form-text">Upload one picture of the academy or badminton court (maximum 5 MB).</div>
+                        <img id="collegePhotoPreview" alt="Academy picture preview" class="img-thumbnail mt-2"
+                             style="display:none;max-height:160px;max-width:260px;object-fit:contain;" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><strong>Profile and SEO</strong></div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label asp-for="AboutInstitute" class="form-label">About the Academy</label>
+                    <textarea asp-for="AboutInstitute" class="form-control" rows="4"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Keywords" class="form-label">Keywords</label>
+                    <input asp-for="Keywords" class="form-control"
+                           placeholder="badminton coaching, badminton academy, badminton classes" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="MetaTitle" class="form-label">Meta Title</label>
+                    <input asp-for="MetaTitle" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="MetaDescription" class="form-label">Meta Description</label>
+                    <textarea asp-for="MetaDescription" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-check">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Active</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle me-1"></i> Save Academy and Map Badminton
+            </button>
+            <a asp-controller="AdminCollege" asp-action="BadmintonCoaching" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function showImagePreview(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            input.addEventListener("change", function () {
+                const file = this.files && this.files[0];
+                if (!file) {
+                    preview.removeAttribute("src");
+                    preview.style.display = "none";
+                    return;
+                }
+                if (!file.type.startsWith("image/")) {
+                    alert("Please select an image file.");
+                    this.value = "";
+                    preview.style.display = "none";
+                    return;
+                }
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = "block";
+            });
+        }
+        showImagePreview("logoFile", "logoPreview");
+        showImagePreview("collegePhotoFile", "collegePhotoPreview");
+    </script>
+}

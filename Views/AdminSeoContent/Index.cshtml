@@ -1,0 +1,52 @@
+@model IEnumerable<SchoolProject.Models.SeoPageContent>
+@{
+    ViewData["Title"] = "SEO Content Manager";
+    Layout = "_LayoutAdmin";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">SEO Content Manager</h2>
+        <p class="text-muted mb-0">Add or update SEO content on existing public pages. No new routes or pages are created here.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i> Add SEO Content</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input name="search" value="@ViewBag.Search" class="form-control" placeholder="Search page name or URL..." />
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Search</button></div>
+    <div class="col-auto"><a asp-action="Index" class="btn btn-outline-secondary">Clear</a></div>
+</form>
+
+<div class="table-responsive admin-table">
+<table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Page</th><th>URL</th><th>Status</th><th>Last Updated</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr>
+            <td class="fw-semibold">@item.PageName</td>
+            <td><code>@item.PageUrl</code></td>
+            <td>
+                @if (item.IsPublished) { <span class="badge bg-success">Published</span> }
+                else { <span class="badge bg-secondary">Draft</span> }
+            </td>
+            <td>@item.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+            <td class="text-end">
+                <a asp-action="Edit" asp-route-id="@item.SeoPageContentId" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Delete SEO content for this page?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@item.SeoPageContentId" />
+                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (!Model.Any())
+    {
+        <tr><td colspan="5" class="text-center text-muted py-4">No SEO content pages found. Select Add SEO Content to create one.</td></tr>
+    }
+    </tbody>
+</table>
+</div>

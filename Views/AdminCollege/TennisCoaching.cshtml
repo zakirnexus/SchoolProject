@@ -1,0 +1,127 @@
+@model List<SchoolProject.Models.Colleges.College>
+
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Tennis Coaching Institutes";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="mb-1"><i class="bi bi-trophy me-2"></i>Tennis Coaching Institutes</h2>
+            <p class="text-muted mb-0">
+                Institutes listed here are automatically mapped to
+                <strong>@(ViewBag.TennisCourseName ?? "Tennis")</strong>.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="AdminCollege" asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> All Colleges
+            </a>
+            <a asp-controller="AdminCollege" asp-action="CreateTennisCoaching" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i> Add Tennis Academy
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            @if (Model == null || Model.Count == 0)
+            {
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-trophy fs-1 d-block mb-3"></i>
+                    <h5>No Tennis coaching institutes have been added yet.</h5>
+                    <p>Add an academy to include it in the Tennis listing.</p>
+                    <a asp-action="CreateTennisCoaching" class="btn btn-primary">
+                        Add First Tennis Academy
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Images</th>
+                                <th>Academy</th>
+                                <th>City / Locality</th>
+                                <th>Contact</th>
+                                <th>Listing Status</th>
+                                <th style="min-width: 230px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var institute in Model)
+                            {
+                                <tr>
+                                    <td>@institute.InstituteId</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(institute.Logo))
+                                        {
+                                            <img src="@institute.Logo" alt="@institute.InstituteName logo"
+                                                 style="width:48px;height:48px;object-fit:contain;display:block;margin-bottom:4px;" />
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(institute.Photos))
+                                        {
+                                            <img src="@institute.Photos.Split(',')[0].Trim()" alt="@institute.InstituteName picture"
+                                                 style="width:72px;height:48px;object-fit:cover;border-radius:4px;" />
+                                        }
+                                        @if (string.IsNullOrWhiteSpace(institute.Logo) && string.IsNullOrWhiteSpace(institute.Photos))
+                                        {
+                                            <span class="text-muted small">No images</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <strong>@institute.InstituteName</strong>
+                                        <br />
+                                        <small class="text-muted">@institute.InstituteSlug</small>
+                                    </td>
+                                    <td>
+                                        @institute.City?.CityName
+                                        @if (!string.IsNullOrWhiteSpace(institute.Locality?.LocalityName))
+                                        {
+                                            <br />
+                                            <small class="text-muted">@institute.Locality.LocalityName</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(institute.Mobile))
+                                        {
+                                            <div>@institute.Mobile</div>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(institute.Email))
+                                        {
+                                            <small class="text-muted">@institute.Email</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (institute.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-controller="AdminCollege" asp-action="Edit"
+                                           asp-route-id="@institute.InstituteId" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <a asp-controller="AdminCollege" asp-action="Courses"
+                                           asp-route-collegeId="@institute.InstituteId" class="btn btn-sm btn-outline-info">
+                                            <i class="bi bi-link-45deg"></i> Course Mapping
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

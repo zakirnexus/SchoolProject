@@ -1,0 +1,59 @@
+@model List<SchoolProject.Models.Colleges.InstituteRanking>
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "College Rankings";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>College Rankings</h2>
+        <a asp-action="Edit" class="btn btn-primary"><i class="bi bi-plus"></i> Add rank</a>
+    </div>
+
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success">@TempData["Message"]</div>
+    }
+
+    <form method="get" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <select name="categoryId" class="form-select" asp-items="(List<SelectListItem>)ViewBag.Categories">
+                <option value="">All categories</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="number" name="year" class="form-control" placeholder="Year" value="@ViewBag.Year" />
+        </div>
+        <div class="col-md-2"><button class="btn btn-secondary w-100">Filter</button></div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>College</th><th>Ranking</th><th>Year</th><th>Scope</th><th>Rank</th><th>Score</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>@r.College?.InstituteName</td>
+                    <td>@r.Category?.Agency?.Name: @r.Category?.Name</td>
+                    <td>@r.RankYear</td>
+                    <td>@r.Scope</td>
+                    <td>@(r.RankTo == r.RankFrom ? $"{r.RankFrom}" : $"{r.RankFrom}–{r.RankTo}")</td>
+                    <td>@r.Score</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@r.RankingId" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@r.RankingId" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this rank?');">
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="7" class="text-muted">No ranks found. Use “Add rank” to create one.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

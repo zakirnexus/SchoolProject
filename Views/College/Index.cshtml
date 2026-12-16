@@ -11,9 +11,11 @@
     string citySlug = ViewBag.City as string ?? "bengaluru";
 
     bool isCoaching = ViewBag.IsCoaching == true;
+    bool useCoachingSuffix = isCoaching &&
+        (Context.Request.Path.Value ?? "").Contains("-coaching-in-", StringComparison.OrdinalIgnoreCase);
 
     string listingUrl = isCoaching
-        ? "/" + courseSlug + "-coaching-in-" + citySlug
+        ? "/" + courseSlug + (useCoachingSuffix ? "-coaching-in-" : "-in-") + citySlug
         : "/" + courseSlug + "-colleges-in-" + citySlug;
 
     bool filtersActive = ViewBag.FiltersActive is bool fa && fa;
@@ -25,11 +27,112 @@
     string selFees = ViewBag.SelFees as string ?? "";
 
     string bottomContent = ViewBag.BottomContent as string ?? "";
+    string introContent = ViewBag.IntroContent as string ?? "";
+    string mainContent = ViewBag.MainContent as string ?? "";
+    string faqContent = ViewBag.FaqContent as string ?? "";
+    string h1Heading = ViewBag.H1Heading as string ?? "";
+    // Rich-text fields (including legacy TopContent) are sanitized in CollegeController
+    // before they reach this view. Html.Raw below is therefore intentional.
+    string legacyTopContent = ViewBag.TopContent as string ?? "";
+    string canonicalUrl = ViewBag.Canonical as string ?? "";
+
+    // The rich-text editor saves a blank field as <p><br></p>, so check the visible text.
+    static bool HasText(string html) => !string.IsNullOrWhiteSpace(
+        System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]*>", "")));
+
+    // Remove leftovers saved in the editor: empty hidden DIVs, "Read More" links with
+    // no DIV before them (they do nothing when clicked) and trailing blank paragraphs.
+    static string Clean(string html)
+    {
+        var options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+        string Remove(string input, string pattern) =>
+            System.Text.RegularExpressions.Regex.Replace(input, pattern, "", options);
+
+        html = Remove(html, @"<div[^>]*display:\s*none[^>]*>(\s|&nbsp;|<br\s*/?>)*</div>");
+        html = Remove(html, @"(?<!</div>\s*)<a\b[^>]*href=""#""[^>]*>\s*Read\s+(More|Less)\s*</a>");
+        return Remove(html, @"(\s|<p[^>]*>(\s|&nbsp;|<br\s*/?>|</?span[^>]*>)*</p>)+$");
+    }
+
+    // If only "Main SEO content" was filled in, use its opening (the first paragraph, plus
+    // any heading/paragraphs before the next heading) as the intro and collapse the rest.
+    static (string Head, string Tail) SplitLead(string html)
+    {
+        var o = System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+                System.Text.RegularExpressions.RegexOptions.Singleline;
+        foreach (System.Text.RegularExpressions.Match p in
+                 System.Text.RegularExpressions.Regex.Matches(html, @"<p\b[^>]*>.*?</p>", o))
+        {
+            if (!HasText(p.Value)) continue;
+            int leadEnd = p.Index + p.Length;
+            int splitAt = leadEnd;
+            var heading = System.Text.RegularExpressions.Regex.Match(html.Substring(leadEnd), @"<h[1-6]\b", o);
+            if (heading.Success && leadEnd + heading.Index <= 2500)
+                splitAt = leadEnd + heading.Index;
+            return (html.Substring(0, splitAt), html.Substring(splitAt));
+        }
+        return (string.Empty, html);
+    }
+
+    string introHtml = Clean(HasText(introContent) ? introContent : legacyTopContent);
+    mainContent = Clean(mainContent);
+    if (!HasText(introHtml) && HasText(mainContent))
+    {
+        var split = SplitLead(mainContent);
+        if (HasText(split.Head) && HasText(split.Tail))
+        {
+            introHtml = split.Head;
+            mainContent = split.Tail;
+        }
+    }
+    bool hasIntro = HasText(introHtml);
+    bool hasMain = HasText(mainContent);
+    // Don't add a second link if the stored HTML already has a working Read More.
+    bool hasOwnReadMore = System.Text.RegularExpressions.Regex.IsMatch(
+        introHtml + mainContent, @">\s*Read (More|Less)\s*</a>");
+    bool collapseMain = hasIntro && hasMain && !hasOwnReadMore;
+    string canonicalHref = string.IsNullOrWhiteSpace(canonicalUrl)
+        ? ""
+        : (canonicalUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? canonicalUrl
+            : $"{Context.Request.Scheme}://{Context.Request.Host}{canonicalUrl}");
 }
 
 @section MetaTags {
     <title> @(ViewBag.Title as string ?? (ViewBag.IsCoaching == true ? $"{courseName} Coaching Institutes in {cityName}" : $"{courseName} Colleges in {cityName}"))</title>
     <meta name="description" content="@(ViewBag.Description as string ?? (ViewBag.IsCoaching == true ? $"Find the best {courseName} coaching institutes in {cityName}."  : $"Explore colleges in {cityName}."))" />
+    @if (!string.IsNullOrWhiteSpace(canonicalHref))
+    {
+        <link rel="canonical" href="@canonicalHref" />
+    }
+}
+
+@if (!string.IsNullOrWhiteSpace(h1Heading))
+{
+    <h1>@h1Heading</h1>
+}
+<!-- seo-debug (temporary): view=Index course=@ViewBag.Course isCoaching=@isCoaching introRaw=@introContent.Length mainRaw=@mainContent.Length legacyTop=@legacyTopContent.Length hasIntro=@hasIntro hasMain=@hasMain ownReadMore=@hasOwnReadMore collapse=@collapseMain -->
+@if (hasIntro)
+{
+    <div class="seo-intro-content" style="margin:12px 0 18px; line-height:1.7;">
+        @Html.Raw(introHtml)
+    </div>
+}
+
+@if (collapseMain)
+{
+    @* The script at the bottom of this page toggles the DIV just before the link. *@
+    <section class="seo-main-content" style="margin-bottom:18px; line-height:1.7;">
+        <div style="display:none;">
+            @Html.Raw(mainContent)
+        </div>
+        <a href="#" aria-expanded="false">Read More</a>
+    </section>
+}
+else if (hasMain)
+{
+    <section class="seo-main-content" style="margin-top:24px; line-height:1.7;">
+        @Html.Raw(mainContent)
+    </section>
 }
 
 <!-- Results count -->
@@ -61,7 +164,7 @@ else
             : "No colleges found matching your filters.")
         @if (filtersActive)
         {
-            <a href="/@(courseSlug)-colleges-in-@(citySlug)" style="margin-left:6px;">Clear all filters</a>
+            <a href="@listingUrl" style="margin-left:6px;">Clear all filters</a>
         }
     </div>
 }
@@ -71,21 +174,34 @@ else
 {
     foreach (var college in Model)
     {
+        // The academy/pool picture is independent of the institute logo.
+        // Do not use the logo as a substitute for the main picture.
+        string? campusImage = null;
+        if (!string.IsNullOrWhiteSpace(college.Photos))
+        {
+            campusImage = college.Photos
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(p => p.Trim())
+                .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+        }
+
         <aside><section class="events"><div class="section-content"><article class="event" style="margin-bottom:-10px;">
 
         <div class="panel panel-default">
             <div class="panel-body">
 
-                @if (!string.IsNullOrEmpty(college.Logo))
+                @* Always show the institute logo in the compact title area, if uploaded. *@
+                @if (!string.IsNullOrWhiteSpace(college.Logo))
                 {
-                    <figure class="date">
+                    <div class="college-list-logo" style="float:left; margin:0 12px 8px 0; width:70px; height:70px;">
                         <a href="/college/@college.InstituteSlug">
                             <img src="@college.Logo"
                                  alt="@college.InstituteName - Logo"
                                  title="@college.InstituteName logo"
-                                 width="70" height="70">
+                                 width="70" height="70"
+                                 style="width:70px;height:70px;object-fit:contain;display:block;">
                         </a>
-                    </figure>
+                    </div>
                 }
 
                 <h3>
@@ -139,29 +255,33 @@ else
             </div>
         </div>
 
-        @if (!string.IsNullOrEmpty(college.Photos))
+        @if (!string.IsNullOrWhiteSpace(campusImage))
         {
-            <section class="campus-photo">
-                <p><img src="@college.Photos" class="img-fluid add-margin"
-                        alt="@college.InstituteName - campus"
-                        title="@college.InstituteName campus"></p>
+            <section class="campus-photo" style="margin:10px 0 16px;">
+                <p style="margin:0;">
+                    <img src="@campusImage"
+                         class="img-fluid add-margin"
+                         alt="@college.InstituteName - academy or swimming pool"
+                         title="@college.InstituteName academy or swimming pool"
+                         style="display:block;width:100%;height:auto;">
+                </p>
             </section>
         }
 
         <ul>
             @if (college.CollegeCourses != null)
 			{
-				var currentCourseId = ViewBag.CourseId as int?;
+				int[]? currentCourseIds = ViewBag.CourseIds as int[];
+				int? currentCourseId = ViewBag.CourseId as int?;
 
 				var courseNames = college.CollegeCourses
 					.Where(cc =>
 						cc.IsActive &&
 						cc.Course != null &&
 						!string.IsNullOrEmpty(cc.Course.CourseName) &&
-						(
-							!currentCourseId.HasValue ||
-							cc.CourseId == currentCourseId.Value
-						))
+						(currentCourseIds != null && currentCourseIds.Length > 0
+							? currentCourseIds.Contains(cc.CourseId)
+							: (!currentCourseId.HasValue || cc.CourseId == currentCourseId.Value)))
 					.Select(cc =>
 					{
 						var label = cc.Course!.CourseName!;
@@ -231,10 +351,8 @@ else
                 @if (currentPage > 1)
                 {
                     string prevUrl = (ViewBag.IsCoaching == true
-                        ? "/" + courseSlug + "-coaching-in-" + citySlug
-                        : (ViewBag.IsCoaching == true
-                            ? "/" + courseSlug + "-coaching-in-" + citySlug
-                            : "/" + courseSlug + "-colleges-in-" + citySlug)) + "?page=" + (currentPage - 1)
+                        ? "/" + courseSlug + (useCoachingSuffix ? "-coaching-in-" : "-in-") + citySlug
+                        : "/" + courseSlug + "-colleges-in-" + citySlug) + "?page=" + (currentPage - 1)
                         + (selLocality.HasValue ? "&locality=" + selLocality.Value : "")
                         + (!string.IsNullOrEmpty(selNsewc) ? "&nsewc=" + Uri.EscapeDataString(selNsewc) : "")
                         + (selCoed.HasValue ? "&coedId=" + selCoed.Value : "")
@@ -245,7 +363,7 @@ else
                 @for (int i = 1; i <= totalPages; i++)
                 {
                     string pageUrl = (ViewBag.IsCoaching == true
-                        ? "/" + courseSlug + "-coaching-in-" + citySlug
+                        ? "/" + courseSlug + (useCoachingSuffix ? "-coaching-in-" : "-in-") + citySlug
                         : "/" + courseSlug + "-colleges-in-" + citySlug) + "?page=" + i
                         + (selLocality.HasValue ? "&locality=" + selLocality.Value : "")
                         + (!string.IsNullOrEmpty(selNsewc) ? "&nsewc=" + Uri.EscapeDataString(selNsewc) : "")
@@ -265,7 +383,7 @@ else
                 @if (currentPage < totalPages)
                 {
                     string nextUrl = (ViewBag.IsCoaching == true
-                        ? "/" + courseSlug + "-coaching-in-" + citySlug
+                        ? "/" + courseSlug + (useCoachingSuffix ? "-coaching-in-" : "-in-") + citySlug
                         : "/" + courseSlug + "-colleges-in-" + citySlug) + "?page=" + (currentPage + 1)
                         + (selLocality.HasValue ? "&locality=" + selLocality.Value : "")
                         + (!string.IsNullOrEmpty(selNsewc) ? "&nsewc=" + Uri.EscapeDataString(selNsewc) : "")
@@ -289,9 +407,40 @@ else
              }" />
 }
 
+@if (!string.IsNullOrWhiteSpace(faqContent))
+{
+    <section class="seo-faq-content" style="margin-top:24px; line-height:1.7;">
+        @Html.Raw(faqContent)
+    </section>
+}
+
 @if (!string.IsNullOrEmpty(bottomContent))
 {
     <div style="margin-top:20px; font-size:14px; line-height:1.6;">
         @Html.Raw(bottomContent)
     </div>
 }
+
+
+<script>
+    // Read More / Read Less. The hidden article DIV is immediately before its link.
+    document.addEventListener("click", function (event) {
+        var link = event.target.closest("a");
+        if (!link || link.getAttribute("href") !== "#") return;
+
+        var label = (link.textContent || "").trim();
+        if (label !== "Read More" && label !== "Read Less") return;
+
+        // Avoid relying on class or ID attributes inside stored/sanitized HTML.
+        var hiddenContent = link.previousElementSibling;
+        if (!hiddenContent || hiddenContent.tagName !== "DIV") return;
+
+        event.preventDefault();
+
+        var isHidden = window.getComputedStyle(hiddenContent).display === "none";
+        hiddenContent.style.display = isHidden ? "block" : "none";
+        link.textContent = isHidden ? "Read Less" : "Read More";
+        link.setAttribute("aria-expanded", isHidden ? "true" : "false");
+    });
+</script>
+

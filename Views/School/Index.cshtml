@@ -46,6 +46,14 @@
     }
 }
 
+@* Admin SEO Content Manager text (intro + Read More), for /schools and the filter pages.
+   Prints nothing if no admin content is saved for the URL. *@
+@if (!string.IsNullOrWhiteSpace(ViewBag.H1Heading as string))
+{
+    <h1>@ViewBag.H1Heading</h1>
+}
+<partial name="_SeoIntroMain" />
+
 <!-- Results count + active filter badge -->
 @if (ViewBag.TotalRecords != null && ViewBag.TotalRecords > 0)
 {

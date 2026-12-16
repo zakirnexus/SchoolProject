@@ -1,0 +1,93 @@
+@using System.Linq
+@model List<SchoolProject.Controllers.DistanceInstitute>
+@{ ViewData["Title"] = "Distance Education and Open Universities"; ViewData["Description"] = "Explore open universities and distance education institutes, courses and programme details listed on BangaloreEducation.com."; }
+<link rel="canonical" href="https://www.bangaloreeducation.com/distance-education/" />
+<link rel="stylesheet" href="~/css/directory-pages.css" asp-append-version="true" />
+<div class="directory-page">
+<nav aria-label="breadcrumb"><a href="/">Home</a> / Distance Education</nav>
+<h1>Top Open Universities and Distance Education Institutes</h1>
+<section class="directory-intro">
+<p>Distance education and open university programmes offer flexible study options for learners who may not be able to attend regular, full-time classroom programmes. The institutes listed below include universities and distance education providers with course information from the existing BangaloreEducation.com directory.</p>
+<div id="distance-more" class="directory-more">
+<h2>Popular Courses in Distance Education</h2>
+<ul><li><a href="/distance-education/mba/">Master of Business Administration (MBA)</a></li>
+<li><a href="/distance-education/bca/">Bachelor of Computer Applications (BCA)</a></li>
+<li><a href="/distance-education/ba/">Bachelor of Arts (BA)</a></li>
+<li><a href="/distance-education/bsc/">Bachelor of Science (BSc)</a></li>
+<li><a href="/distance-education/bcom/">Bachelor of Commerce (BCom)</a></li>
+<li><a href="/distance-education/bba/">Bachelor of Business Administration (BBA)</a></li></ul>
+<h2>Scope and Future of Distance Education</h2>
+<p>Distance and online learning can provide flexibility in how and where students pursue higher education. Programme structure, recognition, eligibility, learning support and examination arrangements differ by institution. Prospective students should verify current programme approval, admission dates, fees and study requirements with the university before applying.</p>
+</div>
+<a class="read-more-toggle" href="#" data-toggle-more="distance-more" aria-expanded="false">Read More</a>
+<script>
+document.addEventListener("click", function(e) {
+  const link = e.target.closest("[data-toggle-more]");
+  if (!link) return;
+  e.preventDefault();
+  const panel = document.getElementById(link.dataset.toggleMore);
+  const open = panel.classList.toggle("is-open");
+  link.textContent = open ? "Read Less" : "Read More";
+  link.setAttribute("aria-expanded", open ? "true" : "false");
+});
+</script></section>
+<h2>Universities and Institutes Offering Distance Education</h2>
+@if (Model == null || !Model.Any())
+{
+    <p>Distance education institutes are currently being updated. Please check again shortly.</p>
+}
+else
+{
+    <div class="directory-card"><ul>
+    @foreach (var institute in Model)
+    {
+        <li><a href="@(string.IsNullOrWhiteSpace(institute.Slug) ? "#" : "/college/" + institute.Slug)">@institute.Name</a></li>
+    }
+    </ul></div>
+    <h2>Distance Education Institutes</h2>
+    @foreach (var institute in Model)
+    {
+        <article class="institute-card">
+            <div class="institute-head">
+                @if (!string.IsNullOrWhiteSpace(institute.Logo))
+                {
+                    <img class="institute-logo" src="@institute.Logo" alt="@institute.Name logo" loading="lazy" />
+                }
+                <div>
+                    <h3>
+                        @if (!string.IsNullOrWhiteSpace(institute.Slug))
+                        {
+                            <a href="/college/@institute.Slug">@institute.Name</a>
+                        }
+                        else
+                        {
+                            @institute.Name
+                        }
+                    </h3>
+                    @if (!string.IsNullOrWhiteSpace(institute.Address))
+                    {
+                        <div class="institute-address">@institute.Address</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(institute.Established))
+                    {
+                        <div class="institute-meta">Established: @institute.Established</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(institute.Accreditation) || !string.IsNullOrWhiteSpace(institute.NaacGrade))
+                    {
+                        <div class="institute-meta">@institute.Accreditation @(!string.IsNullOrWhiteSpace(institute.NaacGrade) ? " | NAAC: " + institute.NaacGrade : "")</div>
+                    }
+                </div>
+            </div>
+            <div class="institute-actions">
+                @if (!string.IsNullOrWhiteSpace(institute.Slug))
+                {
+                    <a href="/college/@institute.Slug">View Institute Details</a>
+                }
+            </div>
+        </article>
+    }
+}
+<h2>Browse Distance Education Courses</h2>
+<div class="directory-links">
+<div class="directory-card"><a href="/distance-education/mba/">MBA</a></div><div class="directory-card"><a href="/distance-education/bcom/">BCom</a></div><div class="directory-card"><a href="/distance-education/bca/">BCA</a></div><div class="directory-card"><a href="/distance-education/bsc/">BSc</a></div><div class="directory-card"><a href="/distance-education/ba/">BA</a></div><div class="directory-card"><a href="/distance-education/bba/">BBA</a></div></div>
+</div>

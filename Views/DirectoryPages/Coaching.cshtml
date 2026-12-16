@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Coaching Institutes in Bangalore"; ViewData["Description"] = "Explore coaching classes in Bangalore for entrance examinations, study abroad tests, school and college subjects, and sports."; ViewBag.FallbackIntro = "<p>Bangalore has coaching institutes and classes for a range of academic and extracurricular needs. Students can explore preparation for competitive entrance examinations, tests required for studying abroad, school and college subjects, and sports coaching.</p>"; ViewBag.FallbackMain = "<p>Coaching options include preparation for CAT, CLAT, GATE, JEE and NEET; GRE, GMAT, IELTS and SAT; school syllabus support for CBSE, ICSE, SSLC and ISC; and sports such as badminton, swimming and tennis. Course availability, schedules and fees should be confirmed directly with the coaching provider.</p>"; }
+<link rel="canonical" href="@(ViewBag.Canonical ?? "https://www.bangaloreeducation.com/coaching/")" />
+<link rel="stylesheet" href="~/css/directory-pages.css" asp-append-version="true" />
+<div class="directory-page">
+<nav aria-label="breadcrumb"><a href="/">Home</a> / Coaching</nav>
+<h1>@(ViewBag.H1Heading ?? "Coaching Institutes in Bangalore")</h1>
+<section class="directory-intro">
+<partial name="_SeoIntroMain" />
+</section>
+<h2>Explore Coaching Categories</h2>
+<div class="directory-grid">
+<section class="directory-card"><h3>Coaching for Entrance Tests</h3><ul><li><a href="/cat-coaching-in-bangalore/">CAT</a></li><li><a href="/clat-coaching-in-bangalore">CLAT</a></li><li><a href="/gate-coaching-in-bangalore/">GATE</a></li><li><a href="/jee-coaching-in-bangalore/">JEE (IIT)</a></li><li><a href="/neet-coaching-in-bangalore/">NEET</a></li></ul></section><section class="directory-card"><h3>Entrance Tests for Study Abroad</h3><ul><li><a href="/gmat-coaching-in-bangalore/">GMAT</a></li><li><a href="/gre-coaching-in-bangalore/">GRE</a></li><li><a href="/ielts-coaching-in-bangalore/">IELTS</a></li><li><a href="/sat-coaching-in-bangalore/">SAT</a></li></ul></section><section class="directory-card"><h3>Sports</h3><ul><li><a href="/mountaineering-coaching-in-bangalore/">Mountaineering</a></li><li><a href="/badminton-coaching-in-bangalore/">Badminton</a></li><li><a href="/microlight-flying-in-bangalore/">Aerosports / Micro light Flying</a></li><li><a href="/swimming-coaching-in-bangalore/">Swimming</a></li><li><a href="/tennis-coaching-in-bangalore/">Tennis</a></li><li><a href="/sports-coaching-in-bangalore/">Sports</a></li></ul></section><section class="directory-card"><h3>Tuitions</h3><ul><li><a href="/cbse-tutions-in-bangalore/">CBSE Syllabus</a></li><li><a href="/icse-tutions-in-bangalore/">ICSE Syllabus</a></li><li><a href="/sslc-tutions-in-bangalore/">SSLC Syllabus</a></li><li><a href="/std-xi-xii-isc-tutions-in-bangalore/">Std 11 & 12 ISC</a></li></ul></section></div>
+@if (!string.IsNullOrWhiteSpace(ViewBag.BottomContent as string))
+{
+    <section class="seo-bottom-content">
+        @Html.Raw(ViewBag.BottomContent)
+    </section>
+}
+@if (!string.IsNullOrWhiteSpace(ViewBag.FaqContent as string))
+{
+    <section class="seo-faq-content">
+        @Html.Raw(ViewBag.FaqContent)
+    </section>
+}
+</div>

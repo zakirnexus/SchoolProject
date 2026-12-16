@@ -56,6 +56,9 @@ namespace SchoolProject.Services.Elasticsearch
             }
         }
 
+        private const string SynonymAnalyzerName = "synonym_search_analyzer";
+        private const string SynonymFilterName = "course_synonyms";
+
         /// <summary>
         /// Creates the index with an explicit mapping. Title gets
         /// search_as_you_type for prefix/infix autocomplete-style matching;
@@ -63,18 +66,37 @@ namespace SchoolProject.Services.Elasticsearch
         /// are mapped as keyword/integer/boolean so they can be filtered on
         /// exactly; display/free-text fields are mapped as text so they
         /// participate in full-text relevance scoring.
+        ///
+        /// The synonym_search_analyzer (File 5) is applied as a SEARCH-time
+        /// analyzer only, not an index-time one -- documents are indexed
+        /// with the plain default analyzer, and synonym expansion happens
+        /// only when a query is analyzed. This is the standard recommended
+        /// approach: it avoids index bloat/duplication from expanding every
+        /// document at index time, and means the synonym list (see
+        /// SearchSynonyms.cs) can be edited and picked up on the next
+        /// search without needing a full reindex.
         /// </summary>
         public async Task CreateIndexAsync(
             CancellationToken cancellationToken = default)
         {
             await _client.Indices.CreateAsync<ElasticSearchDocument>(c => c
                 .Index(IndexName)
+                .Settings(se => se
+                    .Analysis(an => an
+                        .TokenFilters(tf => tf
+                            .SynonymGraph(SynonymFilterName, sg => sg
+                                .Synonyms(SearchSynonyms.EquivalenceGroups)))
+                        .Analyzers(az => az
+                            .Custom(SynonymAnalyzerName, ca => ca
+                                .Tokenizer("standard")
+                                .Filter("lowercase", SynonymFilterName)))))
                 .Mappings(m => m
                     .Properties(p => p
                         .Keyword(f => f.Id!)
                         .Keyword(f => f.EntityType!)
                         .IntegerNumber(f => f.EntityId!)
-                        .SearchAsYouType(f => f.Title!)
+                        .SearchAsYouType(f => f.Title!, sa => sa
+                            .SearchAnalyzer(SynonymAnalyzerName))
                         .Keyword(f => f.Slug!)
                         .Keyword(f => f.Url!)
 
@@ -90,7 +112,8 @@ namespace SchoolProject.Services.Elasticsearch
                         .Keyword(f => f.NsewcName!)
 
                         .IntegerNumber(f => f.SyllabusIds!)
-                        .Text(f => f.SyllabusNames!)
+                        .Text(f => f.SyllabusNames!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
                         .Keyword(f => f.SyllabusSlugs!)
 
                         .IntegerNumber(f => f.CoedId!)
@@ -103,14 +126,18 @@ namespace SchoolProject.Services.Elasticsearch
                         .Text(f => f.StateName!)
 
                         .IntegerNumber(f => f.CourseIds!)
-                        .Text(f => f.CourseNames!)
-                        .Text(f => f.SpecializationNames!)
+                        .Text(f => f.CourseNames!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
+                        .Text(f => f.SpecializationNames!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
 
                         .Text(f => f.Address!)
                         .Keyword(f => f.Pincode!)
-                        .Text(f => f.Keywords!)
+                        .Text(f => f.Keywords!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
                         .Text(f => f.MetaDescription!)
-                        .Text(f => f.Description!)
+                        .Text(f => f.Description!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
 
                         .IntegerNumber(f => f.ListingRank!)
                         .Boolean(f => f.IsSponsored!)
@@ -129,7 +156,8 @@ namespace SchoolProject.Services.Elasticsearch
                         .Boolean(f => f.WifiCampus!)
                         .Boolean(f => f.ScholarshipAvailable!)
 
-                        .Text(f => f.SearchText!)
+                        .Text(f => f.SearchText!, ta => ta
+                            .SearchAnalyzer(SynonymAnalyzerName))
                         .DoubleNumber(f => f.BoostScore!)
                         .Date(f => f.IndexedOn!)
                         .Keyword(f => f.Source!)

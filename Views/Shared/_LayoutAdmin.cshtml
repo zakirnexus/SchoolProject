@@ -342,6 +342,20 @@
 					</a>
 				</li>
 				<li>
+					<a href="/AdminCollege/SwimmingCoaching"
+					   class="@(Context.Request.Path.Value?.ToLower().Contains("/swimmingcoaching") == true ? "active" : "")">
+						<i class="bi bi-water"></i>
+						<span>Swimming Coaching</span>
+					</a>
+				</li>
+				<li>
+					<a href="/AdminInstituteRankings"
+					   class="@(Context.Request.Path.Value?.ToLower().StartsWith("/admininstituterankings") == true ? "active" : "")">
+						<i class="bi bi-trophy"></i>
+						<span>College Rankings</span>
+					</a>
+				</li>
+				<li>
 					<a href="/AdminCollege/Enquiries" class="@(Context.Request.Path.Value?.ToLower().Contains("/enquiries") == true ? "active" : "")">
 					<i class="bi bi-envelope"></i>
 					<span>Enquiries</span>
@@ -370,6 +384,13 @@
 				
 				<!-- Content Section -->
 				<li class="sidebar-section">Content</li>
+				<li>
+					<a href="/AdminSeoContent"
+					   class="@(Context.Request.Path.Value?.ToLower().StartsWith("/adminseocontent") == true ? "active" : "")">
+						<i class="bi bi-search"></i>
+						<span>SEO Content Manager</span>
+					</a>
+				</li>
 				<li>
 					<a href="/AdminBlog" class="@(Context.Request.Path.Value?.ToLower().StartsWith("/adminblog") == true ? "active" : "")">
 					<i class="bi bi-journal-text"></i>
