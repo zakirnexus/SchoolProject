@@ -1,0 +1,7 @@
+@model SchoolProject.Models.Colleges.InstituteRanking
+
+<div style="margin-top:6px;">
+    <span class="label label-primary">
+        NIRF @Model.RankYear @ViewBag.Category: @(Model.RankFrom == Model.RankTo ? $"#{Model.RankFrom}" : $"{Model.RankFrom}–{Model.RankTo}")
+    </span>
+</div>

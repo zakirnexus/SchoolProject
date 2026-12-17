@@ -755,7 +755,10 @@ namespace SchoolProject.Controllers
                 ownershipId);
 
             // Ordering
-            var ordered = ApplyOrdering(query);
+            var rankCategory = CollegeRankOrdering.NirfCategoryFor($"{course} {courseObj.Category?.CategoryName}");
+            var ordered = query.OrderByNirf(_context.InstituteRankings, rankCategory, out var rankYear);
+            ViewBag.RankCategory = rankCategory;
+            ViewBag.RankYear = rankYear;
 
             // Pagination
             var pageResult = ApplyPaging(
@@ -899,7 +902,10 @@ namespace SchoolProject.Controllers
                 coedId,
                 ownershipId);
 
-            var ordered = ApplyOrdering(query);
+            var rankCategory = CollegeRankOrdering.NirfCategoryFor(category?.CategoryName);
+            var ordered = query.OrderByNirf(_context.InstituteRankings, rankCategory, out var rankYear);
+            ViewBag.RankCategory = rankCategory;
+            ViewBag.RankYear = rankYear;
             var pageResult = ApplyPaging(ordered, query, page, pageSize);
 
             int totalRecords = pageResult.TotalRecords;

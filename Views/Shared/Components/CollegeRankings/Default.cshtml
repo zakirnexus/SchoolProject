@@ -1,0 +1,23 @@
+@model List<SchoolProject.Models.Colleges.InstituteRanking>
+
+<section class="panel panel-default">
+    <div class="panel-body">
+        <h3 style="margin-top:0;">Rankings</h3>
+        <div class="row text-center">
+            @foreach (var r in Model)
+            {
+                <div class="col-sm-4 col-xs-6" style="margin-bottom:12px;">
+                    <div style="font-size:24px; color:#337ab7;">
+                        @(r.RankFrom == r.RankTo ? $"#{r.RankFrom}" : $"{r.RankFrom}–{r.RankTo}")
+                    </div>
+                    <div>@r.Category!.Agency!.Name @r.RankYear</div>
+                    <small class="text-muted">@r.Category.Name, @r.Scope.ToLower() rank</small>
+                    @if (!string.IsNullOrEmpty(r.SourceUrl))
+                    {
+                        <div><a href="@r.SourceUrl" target="_blank" rel="noopener nofollow"><small>Source</small></a></div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>

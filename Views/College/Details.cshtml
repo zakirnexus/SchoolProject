@@ -60,7 +60,7 @@
         </div>
     </div>
 </section>
-
+@await Component.InvokeAsync("CollegeRankings", new { instituteId = Model.InstituteId })
 <!-- STATS -->
 @if (Model.PlacementPercentage.HasValue || Model.AvgPackageLpa.HasValue || !string.IsNullOrEmpty(Model.Estd))
 {

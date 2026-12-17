@@ -238,6 +238,8 @@ else
                     <span style="font-size:12px;"><strong>Approved by:</strong> @college.ApprovedBy;</span>
                 }
 
+                @await Component.InvokeAsync("CollegeRankings", new { instituteId = college.InstituteId, category = (string?)ViewBag.RankCategory ?? "", year = (int?)ViewBag.RankYear })
+
                 <div style="margin-top:6px;">
                     @if (college.NaacGrade != null)
                     {<span class="label label-success" style="margin-right:3px;">NAAC @college.NaacGrade</span>}
