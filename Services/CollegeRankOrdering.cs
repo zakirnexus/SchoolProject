@@ -11,6 +11,7 @@ namespace SchoolProject.Services
             var text = (listing ?? "").ToLowerInvariant();
             bool Has(string pattern) => Regex.IsMatch(text, pattern);
 
+            if (Has(@"polytechnic|diploma")) return null;
             if (Has(@"engineering|\bb\.?e\b|\bb[\s.\-]?tech\b")) return "Engineering";
             if (Has(@"pharm")) return "Pharmacy";
             if (Has(@"\bmbbs\b|\bmedical\b")) return "Medical";

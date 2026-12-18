@@ -1092,8 +1092,25 @@ namespace SchoolProject.Controllers
 
         [HttpPost]
         public IActionResult AddCourse(int instituteId, int courseId, int? specializationId,
-        string? feesStructure, string? entranceExam, string? courseDuration)
+        string? feesStructure, string? entranceExam, string? courseDuration, int? totalSeats = null)
         {
+            var old = _context.CollegeCourses.FirstOrDefault(x =>
+                x.InstituteId == instituteId && x.CourseId == courseId &&
+                x.SpecializationId == specializationId);
+            if (old != null)
+            {
+                old.IsActive = true;
+                old.FeesStructure = feesStructure ?? old.FeesStructure;
+                old.EntranceExam = entranceExam ?? old.EntranceExam;
+                old.CourseDuration = courseDuration ?? old.CourseDuration;
+                old.TotalSeats = totalSeats ?? old.TotalSeats;
+                old.ModifiedDate = DateTime.Now;
+                _context.SaveChanges();
+
+                TempData["Success"] = "Course saved.";
+                return RedirectToAction("Courses", new { collegeId = instituteId });
+            }
+
             var cc = new CollegeCourse
             {
                 InstituteId = instituteId,
@@ -1102,6 +1119,7 @@ namespace SchoolProject.Controllers
                 FeesStructure = feesStructure,
                 EntranceExam = entranceExam,
                 CourseDuration = courseDuration,
+                TotalSeats = totalSeats,
                 IsActive = true,
                 CreatedDate = DateTime.Now
             };
@@ -1130,6 +1148,56 @@ public IActionResult RemoveCourse(int collegeCourseId)
     TempData["Error"] = "Course not found.";
     return RedirectToAction("Index");
 }
+
+        [HttpGet]
+        public IActionResult EditCourse(int id)
+        {
+            var cc = _context.CollegeCourses
+                .Include(x => x.College)
+                .Include(x => x.Course)
+                .FirstOrDefault(x => x.CollegeCourseId == id);
+            if (cc == null) return NotFound();
+
+            ViewBag.Specializations = _context.Specializations
+                .Where(s => s.CourseId == cc.CourseId &&
+                            (s.IsActive || s.SpecializationId == cc.SpecializationId))
+                .OrderBy(s => s.SpecializationName)
+                .ToList();
+
+            return View(cc);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EditCourse(int collegeCourseId, int? specializationId,
+            string? feesStructure, string? entranceExam, string? courseDuration, int? totalSeats)
+        {
+            var cc = _context.CollegeCourses.Find(collegeCourseId);
+            if (cc == null) return NotFound();
+
+            bool duplicate = _context.CollegeCourses.Any(x =>
+                x.CollegeCourseId != collegeCourseId &&
+                x.InstituteId == cc.InstituteId && x.CourseId == cc.CourseId &&
+                x.SpecializationId == specializationId);
+            if (duplicate)
+            {
+                TempData["EditError"] =
+                    "This college already has that course and specialization (it may be a removed entry). " +
+                    "Use Add Course to restore it.";
+                return RedirectToAction(nameof(EditCourse), new { id = collegeCourseId });
+            }
+
+            cc.SpecializationId = specializationId;
+            cc.FeesStructure = feesStructure;
+            cc.EntranceExam = entranceExam;
+            cc.CourseDuration = courseDuration;
+            cc.TotalSeats = totalSeats;
+            cc.ModifiedDate = DateTime.Now;
+            _context.SaveChanges();
+
+            TempData["Success"] = "Course updated.";
+            return RedirectToAction("Courses", new { collegeId = cc.InstituteId });
+        }
 
         // ===== ENQUIRIES =====
         public IActionResult Enquiries(string college = "", string fromDate = "", string toDate = "")

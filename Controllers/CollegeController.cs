@@ -579,17 +579,15 @@ namespace SchoolProject.Controllers
             bool isMultiCourseTuition = false;
             bool tuitionViaCoaching = isTuition && HttpContext.Items[TuitionViaCoachingKey] is true;
 
-            var listingGroup = isCoaching
-                ? await _context.CourseListingGroups
-                    .FirstOrDefaultAsync(g => g.GroupSlug == course && g.IsActive && g.IsCoaching)
-                : null;
+            var listingGroup = await _context.CourseListingGroups
+                .FirstOrDefaultAsync(g => g.GroupSlug == course && g.IsActive && g.IsCoaching == isCoaching);
 
             if (listingGroup != null)
             {
                 groupDisplayName = listingGroup.GroupName;
                 listingCourseIds = await _context.CourseListingGroupCourses
                     .Where(gc => gc.GroupId == listingGroup.GroupId)
-                    .Join(_context.Courses.Where(c => c.IsActive && c.IsCoaching),
+                    .Join(_context.Courses.Where(c => c.IsActive && c.IsCoaching == isCoaching),
                         gc => gc.CourseId,
                         c => c.CourseId,
                         (gc, c) => c.CourseId)

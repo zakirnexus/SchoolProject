@@ -1,0 +1,51 @@
+@model SchoolProject.Models.Colleges.CollegeCourse
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Edit Course";
+    var specializations = (List<SchoolProject.Models.Courses.Specialization>)ViewBag.Specializations;
+}
+
+<div class="container mt-4" style="max-width:720px;">
+    <h2>Edit Course</h2>
+    <p class="text-muted">@Model.College?.InstituteName: <strong>@Model.Course?.CourseName</strong></p>
+
+    @if (TempData["EditError"] != null)
+    {
+        <div class="alert alert-danger">@TempData["EditError"]</div>
+    }
+
+    <form asp-action="EditCourse" method="post" class="row g-3">
+        <input type="hidden" name="collegeCourseId" value="@Model.CollegeCourseId" />
+
+        <div class="col-12">
+            <label class="form-label">Specialization</label>
+            <select name="specializationId" class="form-select">
+                <option value="">-- None --</option>
+                @foreach (var s in specializations)
+                {
+                    <option value="@s.SpecializationId" selected="@(s.SpecializationId == Model.SpecializationId)">@s.SpecializationName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label">Fees Structure</label>
+            <input type="text" name="feesStructure" value="@Model.FeesStructure" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Entrance Exam</label>
+            <input type="text" name="entranceExam" value="@Model.EntranceExam" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Course Duration</label>
+            <input type="text" name="courseDuration" value="@Model.CourseDuration" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">No. of Seats</label>
+            <input type="number" min="0" name="totalSeats" value="@Model.TotalSeats" class="form-control" />
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">Save changes</button>
+            <a asp-action="Courses" asp-route-collegeId="@Model.InstituteId" class="btn btn-link">Cancel</a>
+        </div>
+    </form>
+</div>

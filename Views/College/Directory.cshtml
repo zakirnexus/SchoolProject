@@ -46,7 +46,7 @@
                 }
             </div>
 
-            <form method="get" action="/colleges/" class="cd-search">
+            <form method="get" action="/colleges/#colleges" class="cd-search">
                 <label class="visually-hidden" for="college-search">Search colleges or courses</label>
                 <input id="college-search" type="search" name="q"
                        value="@Model.SearchTerm"
@@ -67,99 +67,6 @@
     </div>
 
     <div class="cd-container cd-main">
-        <div class="cd-results-heading">
-            <div>
-                <h2>Explore Colleges</h2>
-                <p>@Model.TotalColleges colleges found in Bangalore</p>
-            </div>
-            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.SelectedLocalityId.HasValue)
-            {
-                <a class="cd-clear" href="/colleges/">Clear filters</a>
-            }
-        </div>
-
-        @if (Model.Colleges.Count > 0)
-        {
-            <div class="cd-college-grid">
-                @foreach (var college in Model.Colleges)
-                {
-                    <article class="cd-college-card">
-                        <div class="cd-card-top">
-                            @if (!string.IsNullOrWhiteSpace(college.Logo))
-                            {
-                                <img class="cd-logo" src="@college.Logo" alt="@college.InstituteName" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="cd-logo cd-logo-placeholder" aria-hidden="true">College</div>
-                            }
-                            <div class="cd-college-title">
-                                <h3>
-                                    <a href="/college/@college.InstituteSlug">@college.InstituteName</a>
-                                </h3>
-                                <p>
-                                    @if (college.Locality != null)
-                                    {
-                                        @college.Locality.LocalityName
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(college.Address))
-                                    {
-                                        @: · @college.Address
-                                    }
-                                </p>
-                            </div>
-                            @if (college.IsSponsored)
-                            {
-                                <span class="cd-sponsored">Featured</span>
-                            }
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(college.Accreditation) ||
-                             !string.IsNullOrWhiteSpace(college.NaacGrade))
-                        {
-                            <div class="cd-meta">
-                                @if (!string.IsNullOrWhiteSpace(college.Accreditation))
-                                {
-                                    <span>@college.Accreditation</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(college.NaacGrade))
-                                {
-                                    <span>NAAC: @college.NaacGrade</span>
-                                }
-                            </div>
-                        }
-
-                        <div class="cd-card-actions">
-                            <a href="/college/@college.InstituteSlug">View College Details <span aria-hidden="true">→</span></a>
-                        </div>
-                    </article>
-                }
-            </div>
-
-            @if (totalPages > 1)
-            {
-                <nav class="cd-pagination" aria-label="College pages">
-                    @if (Model.CurrentPage > 1)
-                    {
-                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage - 1 })">Previous</a>
-                    }
-                    <span>Page @Model.CurrentPage of @totalPages</span>
-                    @if (Model.CurrentPage < totalPages)
-                    {
-                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage + 1 })">Next</a>
-                    }
-                </nav>
-            }
-        }
-        else
-        {
-            <div class="cd-empty">
-                <h3>No colleges found</h3>
-                <p>Try another college name, course or locality.</p>
-                <a href="/colleges/">View all Bangalore colleges</a>
-            </div>
-        }
-
         <section class="cd-browse-section">
             <h2>Browse Colleges by Course Category</h2>
             <p>Explore colleges and courses by subject area in Bangalore.</p>
@@ -324,6 +231,100 @@
                 </details>
             </div>
         </section>
+
+        <div class="cd-results-heading" id="colleges" style="margin-top:32px;">
+            <div>
+                <h2>Explore Colleges</h2>
+                <p>@Model.TotalColleges colleges found in Bangalore</p>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchTerm) || Model.SelectedLocalityId.HasValue)
+            {
+                <a class="cd-clear" href="/colleges/">Clear filters</a>
+            }
+        </div>
+
+        @if (Model.Colleges.Count > 0)
+        {
+            <div class="cd-college-grid">
+                @foreach (var college in Model.Colleges)
+                {
+                    <article class="cd-college-card">
+                        <div class="cd-card-top">
+                            @if (!string.IsNullOrWhiteSpace(college.Logo))
+                            {
+                                <img class="cd-logo" src="@college.Logo" alt="@college.InstituteName" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="cd-logo cd-logo-placeholder" aria-hidden="true">College</div>
+                            }
+                            <div class="cd-college-title">
+                                <h3>
+                                    <a href="/college/@college.InstituteSlug">@college.InstituteName</a>
+                                </h3>
+                                <p>
+                                    @if (college.Locality != null)
+                                    {
+                                        @college.Locality.LocalityName
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(college.Address))
+                                    {
+                                        @: · @college.Address
+                                    }
+                                </p>
+                            </div>
+                            @if (college.IsSponsored)
+                            {
+                                <span class="cd-sponsored">Featured</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(college.Accreditation) ||
+                             !string.IsNullOrWhiteSpace(college.NaacGrade))
+                        {
+                            <div class="cd-meta">
+                                @if (!string.IsNullOrWhiteSpace(college.Accreditation))
+                                {
+                                    <span>@college.Accreditation</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(college.NaacGrade))
+                                {
+                                    <span>NAAC: @college.NaacGrade</span>
+                                }
+                            </div>
+                        }
+
+                        <div class="cd-card-actions">
+                            <a href="/college/@college.InstituteSlug">View College Details <span aria-hidden="true">→</span></a>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="cd-pagination" aria-label="College pages">
+                    @if (Model.CurrentPage > 1)
+                    {
+                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage - 1 })#colleges">Previous</a>
+                    }
+                    <span>Page @Model.CurrentPage of @totalPages</span>
+                    @if (Model.CurrentPage < totalPages)
+                    {
+                        <a href="@Url.Action("Directory", new { q = Model.SearchTerm, localityId = Model.SelectedLocalityId, page = Model.CurrentPage + 1 })#colleges">Next</a>
+                    }
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="cd-empty">
+                <h3>No colleges found</h3>
+                <p>Try another college name, course or locality.</p>
+                <a href="/colleges/">View all Bangalore colleges</a>
+            </div>
+        }
+
 
     </div>
 </section>

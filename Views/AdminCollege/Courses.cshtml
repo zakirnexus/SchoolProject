@@ -43,6 +43,7 @@
                             <th>Fees Structure</th>
                             <th>Entrance Exam</th>
                             <th>Duration</th>
+                            <th>Seats</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -61,16 +62,57 @@
                                 <td>@(string.IsNullOrEmpty(cc.FeesStructure) ? "-" : cc.FeesStructure)</td>
                                 <td>@(string.IsNullOrEmpty(cc.EntranceExam) ? "-" : cc.EntranceExam)</td>
                                 <td>@(string.IsNullOrEmpty(cc.CourseDuration) ? "-" : cc.CourseDuration)</td>
+                                <td>@(cc.TotalSeats?.ToString() ?? "-")</td>
                                 <td>
                                     <span class="badge bg-success">Active</span>
                                 </td>
                                 <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="toggleEdit(@cc.CollegeCourseId)">
+                                        <i class="bi bi-pencil"></i> Edit
+                                    </button>
                                     <form asp-action="RemoveCourse" method="post" class="d-inline" 
                                           onsubmit="return confirm('Remove this course from the college?');">
                                         <input type="hidden" name="collegeCourseId" value="@cc.CollegeCourseId" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">
                                             <i class="bi bi-trash"></i> Remove
                                         </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr id="edit-@cc.CollegeCourseId" style="display:none;" class="table-light">
+                                <td colspan="8">
+                                    <form asp-action="EditCourse" method="post" class="row g-3 p-2">
+                                        <input type="hidden" name="collegeCourseId" value="@cc.CollegeCourseId" />
+                                        <div class="col-md-3">
+                                            <label class="form-label">Specialization</label>
+                                            <select name="specializationId" class="form-select">
+                                                <option value="">-- None --</option>
+                                                @foreach (var spec in allSpecializations.Where(x => x.CourseId == cc.CourseId || x.SpecializationId == cc.SpecializationId))
+                                                {
+                                                    <option value="@spec.SpecializationId" selected="@(spec.SpecializationId == cc.SpecializationId)">@spec.SpecializationName</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Fees Structure</label>
+                                            <input type="text" name="feesStructure" value="@cc.FeesStructure" class="form-control" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Entrance Exam</label>
+                                            <input type="text" name="entranceExam" value="@cc.EntranceExam" class="form-control" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Duration</label>
+                                            <input type="text" name="courseDuration" value="@cc.CourseDuration" class="form-control" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">No. of Seats</label>
+                                            <input type="number" min="0" name="totalSeats" value="@cc.TotalSeats" class="form-control" />
+                                        </div>
+                                        <div class="col-12 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-sm btn-primary me-1">Save</button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleEdit(@cc.CollegeCourseId)">Cancel</button>
+                                        </div>
                                     </form>
                                 </td>
                             </tr>
@@ -138,6 +180,11 @@
                         <input type="text" name="courseDuration" class="form-control" placeholder="e.g., 4 Years" />
                     </div>
 
+                    <div class="col-md-4">
+                        <label class="form-label">No. of Seats</label>
+                        <input type="number" min="0" name="totalSeats" class="form-control" placeholder="e.g., 60" />
+                    </div>
+
                     <div class="col-md-4 d-flex align-items-end">
                         <button type="submit" class="btn btn-admin btn-admin-primary">
                             <i class="bi bi-plus-lg me-1"></i> Add Course
@@ -151,6 +198,10 @@
 
 @section Scripts {
     <script>
+        function toggleEdit(id) {
+            var row = document.getElementById('edit-' + id);
+            row.style.display = row.style.display === 'none' ? '' : 'none';
+        }
         document.getElementById('courseDropdown').addEventListener('change', function() {
             var selectedCourseId = this.value;
             var specDropdown = document.getElementById('specializationDropdown');
