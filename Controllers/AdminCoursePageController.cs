@@ -41,8 +41,19 @@ namespace SchoolProject.Controllers
                 CourseId = courseId ?? 0,
                 PageSlug = pageSlug,
                 IsActive = true,
-                IsCoaching = true
+                IsCoaching = false
             };
+
+            // Start from the course's current flag so saving never flips a non-coaching
+            // course (design, engineering, ...) to coaching by accident.
+            if (model.CourseId > 0)
+            {
+                model.IsCoaching = _context.Courses
+                    .AsNoTracking()
+                    .Where(c => c.CourseId == model.CourseId)
+                    .Select(c => c.IsCoaching)
+                    .FirstOrDefault();
+            }
 
             LoadDropdowns(model.CourseId > 0 ? model.CourseId : null);
             ViewBag.FormAction = nameof(Create);
@@ -70,6 +81,7 @@ namespace SchoolProject.Controllers
                 CourseId = model.CourseId,
                 SpecializationId = model.SpecializationId,
                 PageSlug = model.PageSlug,
+                DisplayName = model.DisplayName,
                 IsActive = model.IsActive
             };
 
@@ -101,6 +113,7 @@ namespace SchoolProject.Controllers
                 CourseId = page.CourseId,
                 SpecializationId = page.SpecializationId,
                 PageSlug = page.PageSlug,
+                DisplayName = page.DisplayName,
                 IsActive = page.IsActive,
                 IsCoaching = page.Course?.IsCoaching ?? true
             };
@@ -136,6 +149,7 @@ namespace SchoolProject.Controllers
             existing.CourseId = model.CourseId;
             existing.SpecializationId = model.SpecializationId;
             existing.PageSlug = model.PageSlug;
+            existing.DisplayName = model.DisplayName;
             existing.IsActive = model.IsActive;
 
             var course = _context.Courses.First(c => c.CourseId == model.CourseId);
@@ -179,7 +193,14 @@ namespace SchoolProject.Controllers
                 })
                 .ToList();
 
-            return Json(specializations);
+            // The form also uses the course's current coaching flag to pre-fill its switch.
+            var isCoaching = _context.Courses
+                .AsNoTracking()
+                .Where(c => c.CourseId == courseId)
+                .Select(c => c.IsCoaching)
+                .FirstOrDefault();
+
+            return Json(new { isCoaching, specializations });
         }
 
         private void LoadDropdowns(int? selectedCourseId = null, int? selectedSpecializationId = null)
@@ -213,6 +234,8 @@ namespace SchoolProject.Controllers
 
         private void NormalizeAndValidate(CoursePageAdminViewModel model, int? currentPageId = null)
         {
+            model.DisplayName = string.IsNullOrWhiteSpace(model.DisplayName) ? null : model.DisplayName.Trim();
+
             if (model.CourseId <= 0)
             {
                 ModelState.AddModelError(nameof(model.CourseId), "Select a course.");
@@ -251,6 +274,17 @@ namespace SchoolProject.Controllers
                 if (slugExists)
                 {
                     ModelState.AddModelError(nameof(model.PageSlug), "This page slug is already assigned to another course page.");
+                }
+                else if (_context.CourseListingGroups.Any(g => g.GroupSlug.ToLower() == normalizedSlug))
+                {
+                    // Listing groups are resolved before course pages, so the group would hide this page.
+                    ModelState.AddModelError(nameof(model.PageSlug), "This slug is already used by a listing group, which takes priority over course pages.");
+                }
+                else if (_context.Courses.Any(c => c.CourseId != model.CourseId &&
+                                                   c.CourseSlug != null &&
+                                                   c.CourseSlug.ToLower() == normalizedSlug))
+                {
+                    ModelState.AddModelError(nameof(model.PageSlug), "This slug matches the slug of a different course and would hide that course's page.");
                 }
             }
 

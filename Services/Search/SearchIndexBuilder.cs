@@ -208,7 +208,7 @@ namespace SchoolProject.Services.Search
                     EntityId = c.InstituteId,
                     Title = c.InstituteName,
                     Slug = c.InstituteSlug,
-                    Url = "/college/" + c.InstituteSlug,
+                    Url = "/institute/" + c.InstituteSlug,
 
                     CityId = c.CityId,
                     CityName = c.City?.CityName,

@@ -43,6 +43,11 @@ Layout = "~/Views/Shared/_LayoutAdmin.cshtml";
 				Edit
 			</a>
 
+			<a class="btn btn-sm btn-info"
+			   href="/AdminSpecialization?courseId=@course.CourseId">
+				Specializations
+			</a>
+
 			@if (course.IsActive)
 			{
 				<a class="btn btn-sm btn-secondary"

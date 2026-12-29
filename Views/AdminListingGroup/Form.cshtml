@@ -1,0 +1,160 @@
+@model SchoolProject.Models.Courses.ListingGroupAdminViewModel
+
+@{
+    var formAction = ViewBag.FormAction as string ?? "Create";
+    var pageTitle = ViewBag.PageTitle as string ?? "Listing Group";
+    var options = ViewBag.CourseOptions as List<SchoolProject.Models.Courses.ListingGroupCourseOption>
+                  ?? new List<SchoolProject.Models.Courses.ListingGroupCourseOption>();
+}
+
+@{
+    var specOptions = ViewBag.SpecializationOptions as List<SchoolProject.Models.Courses.ListingGroupSpecializationOption>
+                      ?? new List<SchoolProject.Models.Courses.ListingGroupSpecializationOption>();
+}
+
+<div class="container py-3" style="max-width: 900px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">@pageTitle</h2>
+            <p class="text-muted mb-0">Group several courses under one public listing page.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Listing Groups</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form asp-action="@formAction" method="post">
+                @Html.AntiForgeryToken()
+                <input asp-for="GroupId" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="GroupName" class="form-label">Group name <span class="text-danger">*</span></label>
+                    <input asp-for="GroupName" class="form-control" placeholder="e.g. Interior Design" autocomplete="off" />
+                    <span asp-validation-for="GroupName" class="text-danger"></span>
+                    <div class="form-text">Shown in the page title, e.g. "Interior Design Colleges in Bengaluru".</div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="GroupSlug" class="form-label">Slug</label>
+                    <input asp-for="GroupSlug" class="form-control" placeholder="e.g. interior-design" autocomplete="off" />
+                    <span asp-validation-for="GroupSlug" class="text-danger"></span>
+                    <div class="form-text">
+                        Lowercase words separated by hyphens. Leave blank to generate it from the name.
+                        Public URL: <code id="urlPreview"></code>.
+                        Changing the slug of a live group changes its URL.
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="IsCoaching" class="form-check-input" />
+                    <label asp-for="IsCoaching" class="form-check-label">Coaching group</label>
+                    <div class="form-text">
+                        OFF for college pages (/interior-design-colleges-in-bangalore). ON for coaching pages (/jee-coaching-in-bangalore).
+                        Every selected course must have the same coaching flag.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Courses</label>
+                    <input type="text" id="courseFilter" class="form-control mb-2" placeholder="Filter courses..." autocomplete="off" />
+                    <div class="border rounded p-2" style="max-height: 360px; overflow-y: auto;" id="courseList">
+                        @foreach (var option in options)
+                        {
+                            <div class="form-check course-option" data-name="@option.Name.ToLowerInvariant()">
+                                <input class="form-check-input" type="checkbox" name="CourseIds" value="@option.CourseId" id="course_@option.CourseId"
+                                       checked="@Model.CourseIds.Contains(option.CourseId)" />
+                                <label class="form-check-label" for="course_@option.CourseId">
+                                    @option.Name
+                                    @if (option.IsCoaching)
+                                    {
+                                        <span class="badge bg-info text-dark ms-1">coaching</span>
+                                    }
+                                    @if (!option.IsActive)
+                                    {
+                                        <span class="badge bg-secondary ms-1">inactive</span>
+                                    }
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="CourseIds" class="text-danger"></span>
+                    <div class="form-text">Colleges that offer any selected course are listed. Add the course under Admin Course first if it is missing.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Specializations</label>
+                    <input type="text" id="specFilter" class="form-control mb-2" placeholder="Filter specializations..." autocomplete="off" />
+                    <div class="border rounded p-2" style="max-height: 360px; overflow-y: auto;">
+                        @foreach (var option in specOptions)
+                        {
+                            <div class="form-check spec-option" data-name="@option.Name.ToLowerInvariant()">
+                                <input class="form-check-input" type="checkbox" name="SpecializationIds" value="@option.SpecializationId" id="spec_@option.SpecializationId"
+                                       checked="@Model.SpecializationIds.Contains(option.SpecializationId)" />
+                                <label class="form-check-label" for="spec_@option.SpecializationId">@option.Name</label>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-text">Lists only colleges offering that specialization. Select at least one course or specialization.</div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label">Group active</label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Listing Group</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const filter = document.getElementById('courseFilter');
+            const items = document.querySelectorAll('.course-option');
+            if (filter) {
+                filter.addEventListener('input', () => {
+                    const term = filter.value.trim().toLowerCase();
+                    items.forEach(item => {
+                        item.style.display = !term || item.dataset.name.includes(term) ? '' : 'none';
+                    });
+                });
+            }
+
+            const specFilter = document.getElementById('specFilter');
+            specFilter.addEventListener('input', () => {
+                const term = specFilter.value.trim().toLowerCase();
+                document.querySelectorAll('.spec-option').forEach(item => {
+                    item.style.display = !term || item.dataset.name.includes(term) ? '' : 'none';
+                });
+            });
+
+            const name = document.getElementById('GroupName');
+            const slug = document.getElementById('GroupSlug');
+            const coaching = document.getElementById('IsCoaching');
+            const preview = document.getElementById('urlPreview');
+
+            const slugify = value => value.trim().toLowerCase()
+                .replace(/&/g, 'and').replace(/\//g, '-')
+                .replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-')
+                .replace(/^-|-$/g, '');
+
+            const refresh = () => {
+                const s = slugify((slug.value || name.value || ''));
+                preview.textContent = '/' + (s || 'your-slug') +
+                    (coaching.checked ? '-coaching-in-bangalore' : '-colleges-in-bangalore');
+            };
+
+            [name, slug, coaching].forEach(el => el && el.addEventListener('input', refresh));
+            [coaching].forEach(el => el && el.addEventListener('change', refresh));
+            refresh();
+        })();
+    </script>
+}

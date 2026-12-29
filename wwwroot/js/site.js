@@ -82,7 +82,7 @@ $(document).on("submit", "#enquiryFormListing", function (e) {
 $(document).on("submit", "#enquiryFormDetails", function (e) {
     e.preventDefault();
 
-    var isCollegePage = window.location.pathname.indexOf("/college/") === 0;
+    var isCollegePage = window.location.pathname.indexOf("/institute/") === 0;
     var detailsSubmitUrl = isCollegePage ? "/College/Enquiry/Submit" : "/Enquiry/Submit";
 
     var formData = {

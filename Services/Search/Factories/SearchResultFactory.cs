@@ -28,7 +28,7 @@ namespace SchoolProject.Services.Search.Factories
 
                 Title = college.InstituteName,
 
-                Url = "/college/" + college.InstituteSlug,
+                Url = "/institute/" + college.InstituteSlug,
 
                 Type = "College",
 

@@ -41,7 +41,7 @@ else
     <div class="directory-card"><ul>
     @foreach (var institute in Model)
     {
-        <li><a href="@(string.IsNullOrWhiteSpace(institute.Slug) ? "#" : "/college/" + institute.Slug)">@institute.Name</a></li>
+        <li><a href="@(string.IsNullOrWhiteSpace(institute.Slug) ? "#" : "/institute/" + institute.Slug)">@institute.Name</a></li>
     }
     </ul></div>
     <h2>Distance Education Institutes</h2>
@@ -57,7 +57,7 @@ else
                     <h3>
                         @if (!string.IsNullOrWhiteSpace(institute.Slug))
                         {
-                            <a href="/college/@institute.Slug">@institute.Name</a>
+                            <a href="/institute/@institute.Slug">@institute.Name</a>
                         }
                         else
                         {
@@ -81,7 +81,7 @@ else
             <div class="institute-actions">
                 @if (!string.IsNullOrWhiteSpace(institute.Slug))
                 {
-                    <a href="/college/@institute.Slug">View Institute Details</a>
+                    <a href="/institute/@institute.Slug">View Institute Details</a>
                 }
             </div>
         </article>

@@ -26,8 +26,8 @@ namespace SchoolProject.Models.Courses
         [Column("category_id")]
         public int CategoryId { get; set; }
 
-        [Column("duration_years")]
-        public int? DurationYears { get; set; }
+        [Column("duration_years", TypeName = "decimal(4,1)")]
+        public decimal? DurationYears { get; set; }
 
         [Column("description")]
         public string? Description { get; set; }

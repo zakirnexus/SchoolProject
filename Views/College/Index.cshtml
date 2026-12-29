@@ -194,7 +194,7 @@ else
                 @if (!string.IsNullOrWhiteSpace(college.Logo))
                 {
                     <div class="college-list-logo" style="float:left; margin:0 12px 8px 0; width:70px; height:70px;">
-                        <a href="/college/@college.InstituteSlug">
+                        <a href="/institute/@college.InstituteSlug">
                             <img src="@college.Logo"
                                  alt="@college.InstituteName - Logo"
                                  title="@college.InstituteName logo"
@@ -205,7 +205,7 @@ else
                 }
 
                 <h3>
-                    <a href="/college/@college.InstituteSlug">@college.InstituteName</a>
+                    <a href="/institute/@college.InstituteSlug">@college.InstituteName</a>
                 </h3>
 
                 @if (college.IsSponsored)
@@ -275,15 +275,22 @@ else
 			{
 				int[]? currentCourseIds = ViewBag.CourseIds as int[];
 				int? currentCourseId = ViewBag.CourseId as int?;
+				int[] currentSpecIds = ViewBag.SpecializationIds as int[] ?? Array.Empty<int>();
 
 				var courseNames = college.CollegeCourses
 					.Where(cc =>
 						cc.IsActive &&
 						cc.Course != null &&
 						!string.IsNullOrEmpty(cc.Course.CourseName) &&
-						(currentCourseIds != null && currentCourseIds.Length > 0
-							? currentCourseIds.Contains(cc.CourseId)
-							: (!currentCourseId.HasValue || cc.CourseId == currentCourseId.Value)))
+						(
+							// Matched by a specialization picked in the listing group
+							(cc.SpecializationId.HasValue && currentSpecIds.Contains(cc.SpecializationId.Value)) ||
+							// or by one of the page's courses
+							(currentCourseIds != null && currentCourseIds.Length > 0
+								? currentCourseIds.Contains(cc.CourseId)
+								: currentCourseId.HasValue
+									? cc.CourseId == currentCourseId.Value
+									: currentSpecIds.Length == 0)))
 					.Select(cc =>
 					{
 						var label = cc.Course!.CourseName!;
@@ -333,7 +340,7 @@ else
         </ul>
 
         <div class="action-buttons">
-            <a href="/college/@college.InstituteSlug" class="btn btn-info">View Details</a>
+            <a href="/institute/@college.InstituteSlug" class="btn btn-info">View Details</a>
             <a href="javascript:void(0);"
                class="btn btn-primary btn-enquiry"
                data-id="@college.InstituteId"

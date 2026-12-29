@@ -119,6 +119,21 @@ app.Use(async (context, next) =>
 
         "/coaching/tennis" =>
             "/tennis-coaching-in-bangalore",
+        
+        "/colleges/aviation" =>
+            "/aviation-colleges-in-bangalore",
+
+        "/colleges/aviation/pilot-training" =>
+            "/pilot-coaching-in-bangalore",
+
+        "/courses/fashion-designing" =>
+            "/fashion-design-colleges-in-bangalore",
+			
+		"/web-design-courses-in-bengaluru" =>
+			"/web-design-colleges-in-bangalore",
+		
+		"/top-big-data-analytics-institutes" =>
+			"/data-science-colleges-in-bangalore",
 
         _ => null
     };
@@ -164,7 +179,7 @@ app.MapControllerRoute(
 
 app.MapControllerRoute(
     name: "college-detail",
-    pattern: "college/{slug}",
+    pattern: "institute/{slug}",
     defaults: new { controller = "College", action = "Details" });
 
 app.MapControllerRoute(

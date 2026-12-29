@@ -14,9 +14,14 @@ namespace SchoolProject.Models.Courses
         [StringLength(150)]
         public string? PageSlug { get; set; }
 
+        // Optional name used in the page title/H1, e.g. "Fashion Design".
+        // Leave blank to let the display name service build it from course + specialization.
+        [StringLength(200)]
+        public string? DisplayName { get; set; }
+
         public bool IsActive { get; set; } = true;
 
-        // The sports pages in this admin are coaching listings by default.
+        // Mirrors the selected course's IsCoaching flag (saving this page writes it back to the course).
         public bool IsCoaching { get; set; } = true;
     }
 }

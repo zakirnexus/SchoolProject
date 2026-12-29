@@ -181,8 +181,8 @@
                 bool isHomePage = path == "/" || path == "/home" || path == "/home/index";
                 bool showFilter = ViewBag.ShowFilterPanel == true;
 
-                // Detect college pages: URL contains "-colleges-in-" or starts with "/college/"
-                bool isCollegePage = path.Contains("-colleges-in-") || path.StartsWith("/college/");
+                // Detect college pages: URL contains "-colleges-in-" or starts with "/institute/"
+                bool isCollegePage = path.Contains("-colleges-in-") || path.StartsWith("/institute/");
 
                 bool isSearchPage = path.StartsWith("/search");
 
@@ -268,7 +268,7 @@
                 <!-- Right Sidebar -->
                 @if (!isHomePage)
                 {
-                    bool isDetailsPage = path.StartsWith("/school/") || path.StartsWith("/college/");
+                    bool isDetailsPage = path.StartsWith("/school/") || path.StartsWith("/institute/");
                     if (isDetailsPage)
                     {
                         @await Html.PartialAsync("_SidebarDetails")

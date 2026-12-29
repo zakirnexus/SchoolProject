@@ -12,6 +12,7 @@ namespace SchoolProject.Services
             bool Has(string pattern) => Regex.IsMatch(text, pattern);
 
             if (Has(@"polytechnic|diploma")) return null;
+            if (Has(@"architect")) return "Architecture and Planning";
             if (Has(@"engineering|\bb\.?e\b|\bb[\s.\-]?tech\b")) return "Engineering";
             if (Has(@"pharm")) return "Pharmacy";
             if (Has(@"\bmbbs\b|\bmedical\b")) return "Medical";
@@ -20,12 +21,13 @@ namespace SchoolProject.Services
             return null;
         }
 
-        // Sponsored first, then NIRF rank, then your existing listing order
+        // Sponsored first, then institutes offering all group courses, then NIRF rank, then your existing listing order
         public static IQueryable<College> OrderByNirf(
             this IQueryable<College> query,
             IQueryable<InstituteRanking> rankings,
             string? category,
-            out int? year)
+            out int? year,
+            int[]? priorityInstituteIds = null)
         {
             var nirf = rankings.Where(r =>
                 r.Category!.Agency!.Name == "NIRF" &&
@@ -38,6 +40,8 @@ namespace SchoolProject.Services
             return query
                 .OrderBy(c => c.IsSponsored && c.ListingRank > 0 ? 0 : 1)
                 .ThenBy(c => c.IsSponsored && c.ListingRank > 0 ? c.ListingRank : 0)
+                // Institutes offering every course in a combined listing group (e.g. B.Des + M.Des)
+                .ThenBy(c => priorityInstituteIds != null && priorityInstituteIds.Contains(c.InstituteId) ? 0 : 1)
                 .ThenBy(c => nirf
                     .Where(r => r.InstituteId == c.InstituteId && r.RankYear == latest)
                     .Select(r => (int?)r.RankFrom)

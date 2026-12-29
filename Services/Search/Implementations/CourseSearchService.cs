@@ -44,7 +44,7 @@ namespace SchoolProject.Services.Search.Implementations
                 .Select(c => new SearchResultViewModel
                 {
                     Title = c.InstituteName,
-                    Url = "/college/" + c.InstituteSlug,
+                    Url = "/institute/" + c.InstituteSlug,
                     Type = "College",
                     Description = c.Address,
                     Score = 75

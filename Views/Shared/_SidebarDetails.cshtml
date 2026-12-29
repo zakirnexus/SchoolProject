@@ -106,7 +106,7 @@
     });
 
     // Determine submit URL: college details vs school details
-    var isCollegePage = window.location.pathname.indexOf("/college/") === 0;
+    var isCollegePage = window.location.pathname.indexOf("/institute/") === 0;
     var submitUrl     = isCollegePage ? "/College/Enquiry/Submit" : "/Enquiry/Submit";
 
     document.addEventListener("click", function (e) {

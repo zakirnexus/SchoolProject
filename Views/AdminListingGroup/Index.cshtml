@@ -1,0 +1,110 @@
+@model IEnumerable<SchoolProject.Models.Courses.ListingGroupRow>
+
+@{
+    ViewData["Title"] = "Listing Groups";
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="mb-1">Listing Groups</h2>
+            <p class="text-muted mb-0">A group lists colleges that offer any of its courses, for example Design = B.Des + M.Des.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="AdminCoursePage" asp-action="Index" class="btn btn-outline-secondary">Course Pages</a>
+            <a asp-action="Create" class="btn btn-primary">Add Listing Group</a>
+        </div>
+    </div>
+
+    @if (TempData["Warning"] != null)
+    {
+        <div class="alert alert-warning" role="alert">@TempData["Warning"]</div>
+    }
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Group</th>
+                        <th>Public URL</th>
+                        <th>Courses</th>
+                        <th>Coaching</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var row in Model)
+                    {
+                        var publicUrl = "/" + row.Group.GroupSlug + (row.Group.IsCoaching ? "-coaching-in-bangalore" : "-colleges-in-bangalore");
+                        <tr>
+                            <td>@row.Group.GroupName</td>
+                            <td><a href="@publicUrl" target="_blank" rel="noopener"><code>@publicUrl</code></a></td>
+                            <td>
+                                @foreach (var name in row.CourseNames)
+                                {
+                                    <span class="badge bg-light text-dark border me-1">@name</span>
+                                }
+                            </td>
+                            <td>
+                                @if (row.Group.IsCoaching)
+                                {
+                                    <span class="badge bg-info text-dark">Yes</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark">No</span>
+                                }
+                            </td>
+                            <td>
+                                @if (row.Group.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@row.Group.GroupId" class="btn btn-sm btn-outline-primary">Edit</a>
+                                @if (row.Group.IsActive)
+                                {
+                                    <form asp-action="Delete" asp-route-id="@row.Group.GroupId" method="post" class="d-inline"
+                                          onsubmit="return confirm('Deactivate this listing group? Its public URL will stop working.');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No listing groups have been added yet.</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="alert alert-info mt-3 mb-0">
+        <strong>After adding a group:</strong> open its public URL to check it, then add a row in the SEO Content Manager
+        for that URL (title, H1, intro and FAQ). Use a Course Page instead when one course plus one specialization is enough
+        (for example B.Des Fashion Design).
+    </div>
+</div>

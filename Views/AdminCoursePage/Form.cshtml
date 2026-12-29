@@ -49,10 +49,20 @@
                     <div class="form-text">Use lowercase words separated by hyphens. Leave blank to use the course slug.</div>
                 </div>
 
+                <div class="mb-3">
+                    <label asp-for="DisplayName" class="form-label">Display name (optional)</label>
+                    <input asp-for="DisplayName" class="form-control" placeholder="e.g. Fashion Design" autocomplete="off" />
+                    <span asp-validation-for="DisplayName" class="text-danger"></span>
+                    <div class="form-text">Used in the page title and heading ("Fashion Design Colleges in Bengaluru"). Leave blank to build it from the course and specialization.</div>
+                </div>
+
                 <div class="form-check form-switch mb-3">
                     <input asp-for="IsCoaching" class="form-check-input" />
                     <label asp-for="IsCoaching" class="form-check-label">Treat this course as a coaching listing</label>
-                    <div class="form-text">Keep this enabled for URLs such as /tennis-coaching-in-bangalore and /badminton-coaching-in-bangalore.</div>
+                    <div class="form-text">
+                        Pre-filled from the selected course. Turn ON only for coaching URLs such as /tennis-coaching-in-bangalore.
+                        Keep it OFF for college pages such as /fashion-design-colleges-in-bangalore. Saving writes this flag to the course.
+                    </div>
                 </div>
 
                 <div class="form-check form-switch mb-4">
@@ -75,6 +85,7 @@
         (() => {
             const courseSelect = document.getElementById('CourseId');
             const specializationSelect = document.getElementById('SpecializationId');
+            const coachingSwitch = document.getElementById('IsCoaching');
             const endpoint = '@Url.Action("GetSpecializations", "AdminCoursePage")';
 
             if (!courseSelect || !specializationSelect) return;
@@ -92,8 +103,10 @@
 
                     if (!response.ok) throw new Error('Could not load specializations.');
 
-                    const items = await response.json();
-                    for (const item of items) {
+                    const data = await response.json();
+                    if (coachingSwitch) coachingSwitch.checked = !!data.isCoaching;
+
+                    for (const item of data.specializations) {
                         const option = document.createElement('option');
                         option.value = item.id;
                         option.textContent = item.name;

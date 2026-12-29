@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SchoolProject.Services.Search;
 
 namespace SchoolProject.Controllers
 {
+    [Authorize(Roles = "Admin,Editor")]
     public class SearchAdminController : Controller
     {
         private readonly IElasticSearchService _elasticSearchService;

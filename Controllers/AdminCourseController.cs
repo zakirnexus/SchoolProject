@@ -53,25 +53,47 @@ private readonly AppDbContext _context;
     // CREATE (POST)
     // =====================================================
     [HttpPost]
-    public IActionResult Create(Course model)
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(Course model, string? coreSpecializationName)
     {
-	Console.WriteLine($"CoreSubjectId={model.CoreSubjectId}");
-	Console.WriteLine($"DegreeTypeId={model.DegreeTypeId}");
-	Console.WriteLine($"CoreSpecializationId={model.CoreSpecializationId}");
+        model.CourseId = 0;
+        model.CoreSpecializationId = null; // created below, never taken from the form
+        coreSpecializationName = coreSpecializationName?.Trim();
+
+        ValidateCourse(model);
+
+        if (coreSpecializationName?.Length > 150)
+            ModelState.AddModelError("", "Specialization name is too long (150 characters maximum).");
+
         if (!ModelState.IsValid)
         {
-            LoadDropdowns();
+            LoadDropdowns(null, model.CoreSubjectId);
             return View(model);
         }
 
-        // Auto slug generation
-        if (string.IsNullOrWhiteSpace(model.CourseSlug))
-        {
-            model.CourseSlug = GenerateSlug(model.CourseName);
-        }
+        // Course and specialization are saved together or not at all.
+        using var transaction = _context.Database.BeginTransaction();
 
         _context.Courses.Add(model);
         _context.SaveChanges();
+
+        if (!string.IsNullOrEmpty(coreSpecializationName))
+        {
+            var specialization = new Specialization
+            {
+                CourseId = model.CourseId,
+                SpecializationName = coreSpecializationName,
+                SpecializationSlug = GenerateSlug(coreSpecializationName),
+                IsActive = true
+            };
+            _context.Specializations.Add(specialization);
+            _context.SaveChanges();
+
+            model.CoreSpecializationId = specialization.SpecializationId;
+            _context.SaveChanges();
+        }
+
+        transaction.Commit();
 
         TempData["Success"] = "Course created successfully.";
 
@@ -88,7 +110,7 @@ private readonly AppDbContext _context;
         if (course == null)
             return NotFound();
 
-        LoadDropdowns(course.CourseId);
+        LoadDropdowns(course.CourseId, course.CoreSubjectId);
 
         return View(course);
     }
@@ -97,11 +119,22 @@ private readonly AppDbContext _context;
     // EDIT (POST)
     // =====================================================
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult Edit(Course model)
     {
+        ValidateCourse(model);
+
+        if (model.CoreSpecializationId != null &&
+            !_context.Specializations.Any(x => x.SpecializationId == model.CoreSpecializationId &&
+                                               x.CourseId == model.CourseId))
+        {
+            ModelState.AddModelError(nameof(model.CoreSpecializationId),
+                "That specialization does not belong to this course.");
+        }
+
         if (!ModelState.IsValid)
         {
-            LoadDropdowns();
+            LoadDropdowns(model.CourseId, model.CoreSubjectId);
             return View(model);
         }
 
@@ -165,45 +198,78 @@ private readonly AppDbContext _context;
     // =====================================================
     // DROPDOWNS
     // =====================================================
-    private void LoadDropdowns(int? courseId = null)
-	{
-		ViewBag.Levels = _context.CourseLevels
-			.Where(x => x.IsActive)
-			.OrderBy(x => x.DisplayOrder)
-			.ToList();
+    // courseId: the course being edited (null on Create, so no specializations are listed).
+    // selectedSubjectId: kept in the list even if inactive, so saving never blanks it.
+    private void LoadDropdowns(int? courseId = null, int? selectedSubjectId = null)
+    {
+        ViewBag.Levels = _context.CourseLevels
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.DisplayOrder)
+            .ToList();
 
-		ViewBag.Categories = _context.CourseCategories
-			.Where(x => x.IsActive)
-			.OrderBy(x => x.CategoryName)
-			.ToList();
+        ViewBag.Categories = _context.CourseCategories
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.CategoryName)
+            .ToList();
 
-		ViewBag.DegreeTypes = _context.DegreeTypes
-			.Where(x => x.IsActive)
-			.OrderBy(x => x.DegreeName)
-			.ToList();
+        ViewBag.DegreeTypes = _context.DegreeTypes
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.DegreeName)
+            .ToList();
 
-		ViewBag.Subjects = _context.Subjects
-			.Where(x => x.IsActive)
-			.OrderBy(x => x.SubjectName)
-			.ToList();
+        ViewBag.Subjects = _context.Subjects
+            .Where(x => x.IsActive || x.SubjectId == selectedSubjectId)
+            .OrderBy(x => x.SubjectName)
+            .ToList();
 
-		if (courseId.HasValue)
-		{
-			ViewBag.Specializations = _context.Specializations
-				.Where(x =>
-					x.IsActive &&
-					x.CourseId == courseId.Value)
-				.OrderBy(x => x.SpecializationName)
-				.ToList();
-		}
-		else
-		{
-			ViewBag.Specializations = _context.Specializations
-				.Where(x => x.IsActive)
-				.OrderBy(x => x.SpecializationName)
-				.ToList();
-		}
-	}
+        ViewBag.Specializations = _context.Specializations
+            .AsNoTracking()
+            .Where(x => x.CourseId == courseId)
+            .OrderBy(x => x.SpecializationName)
+            .ToList();
+    }
+
+    // Server-side checks shared by Create and Edit.
+    private void ValidateCourse(Course model)
+    {
+        ValidateCategory(model);
+
+        if (model.CategoryId > 0 &&
+            !_context.CourseCategories.Any(x => x.CategoryId == model.CategoryId))
+            ModelState.AddModelError(nameof(model.CategoryId), "Invalid category.");
+
+        model.CourseName = model.CourseName?.Trim();
+        if (string.IsNullOrEmpty(model.CourseName))
+            ModelState.AddModelError(nameof(model.CourseName), "Course name is required.");
+
+        if (!_context.CourseLevels.Any(x => x.LevelId == model.LevelId))
+            ModelState.AddModelError(nameof(model.LevelId), "Select a course level.");
+
+        if (model.CoreSubjectId != null &&
+            !_context.Subjects.Any(x => x.SubjectId == model.CoreSubjectId))
+            ModelState.AddModelError(nameof(model.CoreSubjectId), "Invalid subject.");
+
+        // Keep a typed slug as it is, so existing public URLs do not change.
+        model.CourseSlug = string.IsNullOrWhiteSpace(model.CourseSlug)
+            ? GenerateSlug(model.CourseName)
+            : model.CourseSlug.Trim();
+        ModelState.Remove(nameof(model.CourseSlug));
+
+        if (_context.Courses.Any(c => c.CourseSlug == model.CourseSlug && c.CourseId != model.CourseId))
+            ModelState.AddModelError(nameof(model.CourseSlug), "Another course already uses this slug.");
+    }
+
+    // The category is required (category_id is NOT NULL). The form starts on a placeholder
+    // so a wrong category is never picked by default; use "Other / Uncategorised" if none fit.
+    private void ValidateCategory(Course model)
+    {
+        if (model.CategoryId <= 0)
+        {
+            ModelState.Remove(nameof(model.CategoryId));
+            ModelState.AddModelError(nameof(model.CategoryId),
+                "Select a course category. Choose 'Other / Uncategorised' if none of them fit.");
+        }
+    }
 
     // =====================================================
     // SLUG GENERATOR
@@ -226,6 +292,4 @@ private readonly AppDbContext _context;
             .Replace("--", "-");
     }
 }
-
-
 }

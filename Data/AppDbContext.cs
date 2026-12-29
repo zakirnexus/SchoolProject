@@ -46,6 +46,7 @@ namespace SchoolProject.Data
         public DbSet<CourseAlias> CourseAliases { get; set; }
         public DbSet<CourseListingGroup> CourseListingGroups { get; set; }
         public DbSet<CourseListingGroupCourse> CourseListingGroupCourses { get; set; }
+        public DbSet<CourseListingGroupSpecialization> CourseListingGroupSpecializations { get; set; }
         public DbSet<AdminUser> AdminUsers { get; set; }
         public DbSet<SeoPageContent> SeoPageContents { get; set; }
 

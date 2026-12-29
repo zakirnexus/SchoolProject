@@ -10,7 +10,10 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/bootstrap/3.4.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="//maxcdn.bootstrapcdn.com/font-awesome/4.2.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="~/assets/css/style.css">
+    <link rel="stylesheet" href="~/css/site.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
 </head>
 
 <body>
@@ -28,6 +31,16 @@
                     </div>
 
                     @await Html.PartialAsync("_Nav")
+
+                    <form method="get" action="/Search/Index" class="search-bar">
+                        <div class="search-wrapper">
+                            <i class="fa fa-search search-icon"></i>
+                            <input type="text" id="searchBox" name="q"
+                                placeholder="Search schools, DPS, NPS, locality..."
+                                autocomplete="off">
+                            <button type="submit">Search</button>
+                        </div>
+                    </form>
                 </div>
             </header>
         </div>

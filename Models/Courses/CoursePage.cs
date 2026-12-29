@@ -22,6 +22,11 @@ namespace SchoolProject.Models.Courses
         [Column("is_active")]
         public bool IsActive { get; set; }
 
+        // Optional override for the page title/H1 name (e.g. "Fashion Design").
+        // When null or empty, the display name service builds the name as before.
+        [Column("display_name")]
+        public string? DisplayName { get; set; }
+
         public virtual Course? Course { get; set; }
         public virtual Specialization? Specialization { get; set; }
     }

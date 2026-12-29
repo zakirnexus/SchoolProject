@@ -138,7 +138,7 @@ namespace SchoolProject.Controllers
                         ["@type"] = "ListItem",
                         ["position"] = i + 1,
                         ["name"] = c.InstituteName ?? "",
-                        ["url"] = $"{site}/college/{c.InstituteSlug}"
+                        ["url"] = $"{site}/institute/{c.InstituteSlug}"
                     }).ToList()
                 };
                 ViewBag.BottomContent = (ViewBag.BottomContent as string) +

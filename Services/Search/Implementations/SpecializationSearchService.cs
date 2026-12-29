@@ -53,7 +53,7 @@ namespace SchoolProject.Services.Search.Implementations
                 {
                     Title = college.InstituteName,
 
-                    Url = "/college/" + college.InstituteSlug,
+                    Url = "/institute/" + college.InstituteSlug,
 
                     Type = "College",
 

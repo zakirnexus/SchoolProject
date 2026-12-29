@@ -574,9 +574,11 @@ namespace SchoolProject.Controllers
                 || HttpContext.Items[CoachingListingKey] is true;
             bool isTuition = requestPath.Contains("-tutions-in-", StringComparison.OrdinalIgnoreCase);
             int? specializationId = null;
+            string? pageDisplayName = null;   // optional override from course_pages.display_name
             string? groupDisplayName = null;
             int[] listingCourseIds;
             bool isMultiCourseTuition = false;
+            int[] groupSpecializationIds = Array.Empty<int>();
             bool tuitionViaCoaching = isTuition && HttpContext.Items[TuitionViaCoachingKey] is true;
 
             var listingGroup = await _context.CourseListingGroups
@@ -594,14 +596,35 @@ namespace SchoolProject.Controllers
                     .Distinct()
                     .ToArrayAsync();
 
-                if (listingCourseIds.Length == 0)
+                // Specializations picked on their own, e.g. Diploma - Game Arts Professional.
+                var groupSpecializations = await _context.CourseListingGroupSpecializations
+                    .Where(gs => gs.GroupId == listingGroup.GroupId)
+                    .Join(_context.Specializations.Where(x => x.IsActive && !x.IsDeprecated),
+                        gs => gs.SpecializationId,
+                        x => x.SpecializationId,
+                        (gs, x) => new { x.SpecializationId, x.CourseId })
+                    .Join(_context.Courses.Where(c => c.IsActive && c.IsCoaching == isCoaching),
+                        x => x.CourseId,
+                        c => c.CourseId,
+                        (x, c) => new { x.SpecializationId, x.CourseId })
+                    .ToListAsync();
+
+                groupSpecializationIds = groupSpecializations
+                    .Select(x => x.SpecializationId)
+                    .Distinct()
+                    .ToArray();
+
+                if (listingCourseIds.Length == 0 && groupSpecializationIds.Length == 0)
                     return NotFound();
 
                 // Representative course is used only for legacy metadata and SEO lookups.
+                var representativeId = listingCourseIds.Length > 0
+                    ? listingCourseIds[0]
+                    : groupSpecializations[0].CourseId;
                 courseObj = await _context.Courses
                     .Include(c => c.Level)
                     .Include(c => c.Category)
-                    .FirstOrDefaultAsync(c => listingCourseIds.Contains(c.CourseId));
+                    .FirstOrDefaultAsync(c => c.CourseId == representativeId);
             }
             else
             {
@@ -613,6 +636,7 @@ namespace SchoolProject.Controllers
                 if (pageObj != null)
                 {
                     specializationId = pageObj.SpecializationId;
+                    pageDisplayName = pageObj.DisplayName;
                     courseObj = _context.Courses
                         .Include(c => c.Level)
                         .Include(c => c.Category)
@@ -672,6 +696,15 @@ namespace SchoolProject.Controllers
             if (cityObj == null)
                 return NotFound();
 
+            // Course rows that qualify a college for this page: a listed course (narrowed
+            // to the page's specialization, if any) OR a specialization in the group.
+            var matchingCourses = _context.CollegeCourses.Where(cc =>
+                cc.IsActive &&
+                ((listingCourseIds.Contains(cc.CourseId) &&
+                    (!specializationId.HasValue || cc.SpecializationId == specializationId.Value)) ||
+                 (cc.SpecializationId != null &&
+                    groupSpecializationIds.Contains(cc.SpecializationId.Value))));
+
             // Base query
             var baseQuery = _context.Colleges
                 .Include(c => c.City)
@@ -683,48 +716,28 @@ namespace SchoolProject.Controllers
                 .Include(c => c.CollegeCourses!)
                 .ThenInclude(cc => cc.SpecializationNav)
                 .Where(c =>
-					c.CityId == cityObj.CityId &&
-					c.IsActive &&
-					c.CollegeCourses!.Any(cc =>
-						listingCourseIds.Contains(cc.CourseId) &&
-						cc.IsActive &&
-						(
-							!specializationId.HasValue ||
-							cc.SpecializationId == specializationId.Value
-						)));
-            
+                    c.CityId == cityObj.CityId &&
+                    c.IsActive &&
+                    matchingCourses.Any(cc => cc.InstituteId == c.InstituteId));
+
             // Filter dropdowns
-				var selectedSpecializationId = specializationId;
+                ViewBag.Localities = _context.Localities
+                    .Where(l =>
+                        l.CityId == cityObj.CityId &&
+                        l.Colleges!.Any(c => matchingCourses.Any(cc => cc.InstituteId == c.InstituteId)))
+                    .OrderBy(l => l.LocalityName)
+                    .Select(l => new { l.LocalityId, l.LocalityName })
+                    .ToList();
 
-				ViewBag.Localities = _context.Localities
-					.Where(l =>
-						l.CityId == cityObj.CityId &&
-						l.Colleges!.Any(c =>
-							c.CollegeCourses!.Any(cc =>
-								listingCourseIds.Contains(cc.CourseId) &&
-								(
-									!selectedSpecializationId.HasValue ||
-									cc.SpecializationId == selectedSpecializationId.Value
-								))))
-					.OrderBy(l => l.LocalityName)
-					.Select(l => new { l.LocalityId, l.LocalityName })
-					.ToList();
-
-				ViewBag.NsewcOptions = _context.Localities
-					.Where(l =>
-						l.CityId == cityObj.CityId &&
-						l.Nsewc != null &&
-						l.Nsewc != "" &&
-						l.Colleges!.Any(c =>
-							c.CollegeCourses!.Any(cc =>
-								listingCourseIds.Contains(cc.CourseId) &&
-								(
-									!selectedSpecializationId.HasValue ||
-									cc.SpecializationId == selectedSpecializationId.Value
-								))))
-					.Select(l => l.Nsewc!.ToLower())
-					.Distinct()
-					.ToList();
+                ViewBag.NsewcOptions = _context.Localities
+                    .Where(l =>
+                        l.CityId == cityObj.CityId &&
+                        l.Nsewc != null &&
+                        l.Nsewc != "" &&
+                        l.Colleges!.Any(c => matchingCourses.Any(cc => cc.InstituteId == c.InstituteId)))
+                    .Select(l => l.Nsewc!.ToLower())
+                    .Distinct()
+                    .ToList();
 
 				ViewBag.CoedOptions = _context.Coeds
 					.Where(co => baseQuery.Any(c => c.CoedId == co.CoedId))
@@ -754,7 +767,26 @@ namespace SchoolProject.Controllers
 
             // Ordering
             var rankCategory = CollegeRankOrdering.NirfCategoryFor($"{course} {courseObj.Category?.CategoryName}");
-            var ordered = query.OrderByNirf(_context.InstituteRankings, rankCategory, out var rankYear);
+
+            // For combined (non-coaching) listing groups such as Design (B.Des + M.Des), rank
+            // institutes that offer EVERY course in the group first and badge them in the view.
+            int[] priorityInstituteIds = Array.Empty<int>();
+            if (listingGroup != null && !isCoaching && listingCourseIds.Length > 1)
+            {
+                var requiredCount = listingCourseIds.Length;
+                priorityInstituteIds = await _context.CollegeCourses.AsNoTracking()
+                    .Where(cc => cc.IsActive && cc.College != null && cc.College.IsActive &&
+                        cc.College.CityId == cityObj.CityId &&
+                        listingCourseIds.Contains(cc.CourseId))
+                    .GroupBy(cc => cc.College!.InstituteId)
+                    .Where(g => g.Select(x => x.CourseId).Distinct().Count() == requiredCount)
+                    .Select(g => g.Key)
+                    .ToArrayAsync();
+            }
+            ViewBag.PriorityInstituteIds = priorityInstituteIds;
+
+            var ordered = query.OrderByNirf(_context.InstituteRankings, rankCategory, out var rankYear,
+                priorityInstituteIds.Length > 0 ? priorityInstituteIds : null);
             ViewBag.RankCategory = rankCategory;
             ViewBag.RankYear = rankYear;
 
@@ -772,7 +804,9 @@ namespace SchoolProject.Controllers
 				string courseDisplayName =
                 listingGroup != null
                     ? groupDisplayName!
-                    : await _displayNameService.GetCourseDisplayNameAsync(
+                    : !string.IsNullOrWhiteSpace(pageDisplayName)
+                        ? pageDisplayName.Trim()
+                        : await _displayNameService.GetCourseDisplayNameAsync(
                         courseObj.CourseId,
                         courseObj.CourseName ?? string.Empty,
                         specializationId);
@@ -787,6 +821,7 @@ namespace SchoolProject.Controllers
 				ViewBag.City = city;
 				ViewBag.CourseId = (listingGroup == null && !isMultiCourseTuition) ? courseObj.CourseId : (int?)null;
                 ViewBag.CourseIds = listingCourseIds;
+                ViewBag.SpecializationIds = groupSpecializationIds;
 				ViewBag.SpecializationId = specializationId;
 				
 				ViewBag.CourseName = courseDisplayName;
@@ -1145,7 +1180,7 @@ namespace SchoolProject.Controllers
     }
 
         // ===== DETAIL PAGE =====
-        [HttpGet("college/{slug}")]
+        [HttpGet("institute/{slug}")]
         public IActionResult Details(string slug)
         {
             var college = _context.Colleges
@@ -1185,7 +1220,7 @@ namespace SchoolProject.Controllers
 
             ViewBag.Title = $"{college.InstituteName} in {college.City?.CityName}";
             ViewBag.Description = $"{college.InstituteName} - Top college in {college.City?.CityName}. Check courses, fees, placements, admission.";
-            ViewBag.Canonical = $"/college/{college.InstituteSlug}";
+            ViewBag.Canonical = $"/institute/{college.InstituteSlug}";
             ViewBag.InstituteId   = college.InstituteId;
             ViewBag.InstituteName = college.InstituteName;
             ViewBag.Photos        = college.Photos;

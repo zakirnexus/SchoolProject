@@ -60,7 +60,7 @@ private readonly IQueryNormalizer _queryNormalizer;
                     .Select(x => new SearchResultViewModel
                     {
                         Title = x.College.InstituteName,
-                        Url = "/college/" + x.College.InstituteSlug,
+                        Url = "/institute/" + x.College.InstituteSlug,
                         Type = "College",
                         Description = x.College.Address,
                         Score = 100
@@ -80,7 +80,7 @@ private readonly IQueryNormalizer _queryNormalizer;
                 .Select(c => new SearchResultViewModel
                 {
                     Title = c.InstituteName,
-                    Url = "/college/" + c.InstituteSlug,
+                    Url = "/institute/" + c.InstituteSlug,
                     Type = "College",
                     Description = c.Address,
                     Score = 10
