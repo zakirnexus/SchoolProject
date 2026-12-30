@@ -312,23 +312,27 @@ else
 
 				if (courseNames.Any())
 				{
+					// If every entry is under the same course, show its name once as the heading
+					var first = courseNames[0];
+					var cut = first.IndexOf(" - ", StringComparison.Ordinal);
+					var prefix = cut > 0 ? first.Substring(0, cut + 3) : null;
+					var shared = prefix != null && courseNames.All(n => n.StartsWith(prefix, StringComparison.Ordinal));
+
 					<li class="list-group-item">
-						<strong>Courses:</strong>&nbsp;
+						<strong>Courses@(shared ? ": " + first.Substring(0, cut) : ":")</strong>
 
-						@for (int i = 0; i < Math.Min(courseNames.Count, 5); i++)
-						{
-							<span class="label label-default"
-								  style="margin-right:3px; font-weight:normal;">
-								@courseNames[i]
-							</span>
-						}
+						<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:6px; margin-top:8px;">
+							@foreach (var name in courseNames.Take(6))
+							{
+								<div style="background:#f4f4f4; border:1px solid #ddd; border-radius:4px; padding:6px 10px; font-size:13px;">
+									@(shared ? name.Substring(prefix!.Length) : name)
+								</div>
+							}
+						</div>
 
-						@if (courseNames.Count > 5)
+						@if (courseNames.Count > 6)
 						{
-							<span class="label label-default"
-								  style="font-weight:normal;">
-								+@(courseNames.Count - 5) more
-							</span>
+							<div style="margin-top:6px; color:#777; font-size:13px;">+@(courseNames.Count - 6) more</div>
 						}
 					</li>
 				}

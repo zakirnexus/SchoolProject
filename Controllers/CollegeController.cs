@@ -589,7 +589,7 @@ namespace SchoolProject.Controllers
                 groupDisplayName = listingGroup.GroupName;
                 listingCourseIds = await _context.CourseListingGroupCourses
                     .Where(gc => gc.GroupId == listingGroup.GroupId)
-                    .Join(_context.Courses.Where(c => c.IsActive && c.IsCoaching == isCoaching),
+                    .Join(_context.Courses.Where(c => c.IsActive),
                         gc => gc.CourseId,
                         c => c.CourseId,
                         (gc, c) => c.CourseId)
@@ -603,7 +603,7 @@ namespace SchoolProject.Controllers
                         gs => gs.SpecializationId,
                         x => x.SpecializationId,
                         (gs, x) => new { x.SpecializationId, x.CourseId })
-                    .Join(_context.Courses.Where(c => c.IsActive && c.IsCoaching == isCoaching),
+                    .Join(_context.Courses.Where(c => c.IsActive),
                         x => x.CourseId,
                         c => c.CourseId,
                         (x, c) => new { x.SpecializationId, x.CourseId })

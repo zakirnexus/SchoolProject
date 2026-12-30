@@ -295,7 +295,7 @@ namespace SchoolProject.Controllers
                 ModelState.AddModelError(nameof(model.CourseIds), "One or more selected specializations were not found.");
             }
 
-            // Includes the parent courses of selected specializations, for the coaching check.
+            // Includes the parent courses of selected specializations, to confirm they all exist.
             var allCourseIds = ids.Union(specCourseIds).ToList();
             var courses = _context.Courses
                 .AsNoTracking()
@@ -306,18 +306,6 @@ namespace SchoolProject.Controllers
             if (courses.Count != allCourseIds.Count)
             {
                 ModelState.AddModelError(nameof(model.CourseIds), "One or more selected courses were not found.");
-            }
-
-            // The public route only loads group courses whose IsCoaching flag matches the URL type
-            // (…-colleges-in-… vs …-coaching-in-…); a mismatch leaves the page empty or a 404.
-            var mismatched = courses.Where(c => c.IsCoaching != model.IsCoaching).ToList();
-            if (mismatched.Count > 0)
-            {
-                var names = string.Join(", ", mismatched.Select(c => c.CourseName));
-                ModelState.AddModelError(nameof(model.CourseIds),
-                    "These courses are flagged coaching = " + (model.IsCoaching ? "No" : "Yes") +
-                    " but this group is coaching = " + (model.IsCoaching ? "Yes" : "No") + ": " + names +
-                    ". Fix the flag on the course (Admin Course), or change the group setting.");
             }
 
             return warnings;
